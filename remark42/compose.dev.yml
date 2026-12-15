@@ -61,6 +61,18 @@ services:
       # Since 1.19 a comment with a link is held for an admin by default. This server has no
       # admin, so nobody could approve it.
       - PREMODERATION=none
+      # Added later on 2026-12-15: votes under a comment, the arrows up and down. The rule asked
+      # for: whoever signed in may vote, and a visitor who did not sign in may not. The second
+      # half needs no setting, because the server takes a vote from a signed-in reader only. The
+      # first half needs these two, because the only sign-in this server has is the anonymous
+      # one, a typed name: ANON_VOTE lets such a reader vote, and the server accepts it only
+      # together with VOTES_IP, which refuses a second vote for the same comment from the same
+      # address for five minutes (VOTES_IP_TIME, the default). Nobody can vote for their own
+      # comment. The names and the defaults are from the Remark42 documentation, "Command-Line
+      # Interface parameters" and "API" (the vote request); REMARK42.md, section 7, has what was
+      # measured.
+      - ANON_VOTE=true
+      - VOTES_IP=true
     volumes:
       # A named volume and not a folder of the repository: the database is a single BoltDB file,
       # and a folder on the Windows disk mounted into a Linux container is the slowest and least

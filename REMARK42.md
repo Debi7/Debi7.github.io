@@ -239,7 +239,14 @@ What does not match, and cannot be made to by a stylesheet. A stylesheet changes
 cannot add a part that the widget does not have.
 
 - Disqus had a row of six reactions above the comments, "What do you think?". Remark42 has no reactions for a page,
-  only votes on a comment.
+  only votes on a comment. Checked again later on 2026-12-15 against the documentation of Remark42: the parameters of
+  the server, the options of the widget and the API name no reactions, and the one setting with "emoji" in its name
+  switches on emoji in the text of a comment. A request for reactions on an article, number 1781 in the project's
+  GitHub repository, was answered in 2024 with "remark42 supports two reactions with up and down arrows for voting"
+  and moved to a discussion, number 1784, which was not read.
+- Under a comment Disqus showed a thumb up and a thumb down, each with a count of its own. Remark42 shows an arrow
+  down, one score and an arrow up, and shows the arrows to a signed-in reader only (section 7, "Votes under a
+  comment"). `custom.css` moves them into the line of "Ответить" and leaves their look as the widget draws it.
 - Disqus counted the comments in its header, "0 Комментариев". The widget has no count in its page, so the header
   reads "Комментарии".
 - Disqus showed round icons of the sign-in services and a name field under the text box. Remark42 has one button,
@@ -398,7 +405,8 @@ the Remark42 documentation, page "Authorization"; only the first way was tried h
 - Anonymous: `AUTH_ANON=true`. Nothing else is needed. A reader types a name of 3 to 64 characters. Such a reader is
   the name together with the address they came from, so the same name from another network is another reader, who
   cannot edit the earlier comments. An anonymous reader cannot upload pictures or follow replies, and cannot vote
-  unless two more settings are on. This is the easiest way to start, and the one most open to spam.
+  unless two more settings are on ("Votes under a comment" below; they are on for the server of this machine). This
+  is the easiest way to start, and the one most open to spam.
 - Telegram: `AUTH_TELEGRAM=true` and `TELEGRAM_TOKEN`. The club creates a bot with @BotFather and puts the bot's token
   into `.env`. A reader signs in by sending the bot a message.
 - Email: `AUTH_EMAIL_ENABLE=true`, `AUTH_EMAIL_FROM`, and the `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`,
@@ -410,6 +418,41 @@ the Remark42 documentation, page "Authorization"; only the first way was tried h
 
 The readers of the comments are not the members of the site. Signing in to Remark42 has nothing to do with the
 sign-in of the site itself (Clerk): they are two separate systems with two separate lists of people.
+
+### Votes under a comment
+
+Added later on 2026-12-15. Remark42 has one kind of reaction: a vote for a comment, up or down. A signed-in reader
+sees an arrow down, the score of the comment and an arrow up in front of "Ответить"; the score is the votes up minus
+the votes down. Reactions with pictures, on a comment or on the article as a whole, as Disqus had above its comments,
+do not exist in Remark42 (section 5).
+
+The rule the owner chose that day for the server of this machine: whoever signed in may vote, and a visitor who did
+not sign in may not.
+
+- The second half needs no setting. The server takes a vote from a signed-in reader only (Remark42 documentation,
+  "API": the vote request is marked "auth required").
+- The first half needs two settings, because the only way to sign in on this machine is the anonymous one, a typed
+  name, and by default a reader who signed in that way cannot vote. `ANON_VOTE=true` lets such a reader vote. The
+  server accepts it only together with `VOTES_IP=true`, which refuses a second vote for the same comment from the
+  same address for five minutes (`VOTES_IP_TIME`, the default). Both are in `remark42/compose.dev.yml`. The names
+  and the defaults are from the page "Command-Line Interface parameters"; that the limit counts per comment was
+  measured here, by a vote for a second comment straight after the first.
+- Nobody can vote for their own comment, and nobody can vote twice the same way for one comment.
+
+Measured on this machine: without a sign-in the server answered 401 to a vote. A reader signed in with a name voted
+up for another reader's comment, and its score became 1. The same reader's vote for their own comment was refused,
+and so was the same vote a second time. Several votes sent within a second got the answer 429, the same limit on
+requests as for signing in (section 4).
+
+The weak side of this rule is that a name costs nothing: the same person can sign in under another name and vote
+again, and only the limit by address stands in the way. A reader who signs in with an account (Telegram, email,
+another service) can vote without either setting. So on the real server the two settings are needed only if readers
+who typed just a name are to vote there too; that belongs to the question of how readers sign in (section 13), and
+`remark42/.env.example` does not carry them yet.
+
+Three more settings shape the votes and are left at their defaults: `MAX_VOTES` (how many votes a comment takes; no
+limit, and 0 switches voting off), `POSITIVE_SCORE` (a score is kept from going below zero; off) and `LOW_SCORE`
+with `CRITICAL_SCORE` (two thresholds for a low score, -5 and -10; what the widget does at each was not looked at).
 
 ## 8. Moderation
 
@@ -526,6 +569,10 @@ Kubernetes", "Backend Development Guidelines", the list of the image's tags, and
 the Compose file reference and the pages "Volumes" and "docker compose down"; Node.js 20, "Process" and "Child
 process"; Astro 4.16, "Scripts and Event Handling" and "Using environment variables". All of them through the local
 documentation servers `remark42-docs`, `docker-docs`, `nodejs-docs` and `astro-docs`.
+
+The pages about votes ("Command-Line Interface parameters", "Frontend Configuration" and "API" again, and the
+request number 1781) were read later that day on the project's own site, remark42.com, and on GitHub, without the
+documentation server.
 
 No documentation server covers Docker Desktop itself: `docker-docs` holds Docker Engine, Docker Build and Docker
 Compose. What this file says about Docker Desktop was measured on this machine, or read from the program's own help,
