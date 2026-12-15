@@ -13,6 +13,11 @@ workers/statuses/settings.local.json
 # other computer or account, and still never committed.
 workers/statuses/clerk-secret.local.dpapi
 workers/statuses/clerk-secret.local.dpapi.new
+# Added 2026-12-15 with the move to Remark42 (REMARK42.md): the settings of the comment server,
+# which hold the secret that signs every reader's session, and the folder where the server keeps
+# the comments and its backups. Neither ever enters the repository.
+remark42/.env
+remark42/var/
 
 # Node
 node_modules/

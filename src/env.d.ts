@@ -1,12 +1,32 @@
 /// <reference path="../.astro/types.d.ts" />
 /// <reference types="astro/client" />
 
-interface DisqusPageConfig {
-  page: { url: string; identifier: string };
-}
+// Changed 2026-12-15 with the move from Disqus to Remark42 (REMARK42.md): the two declarations
+// that stood here, DisqusPageConfig and Window.disqus_config, went with src/components/Disqus.astro,
+// the only file that used them. The notes further down that mention DisqusPageConfig are history.
+//
+// Remark42's widget has the same kind of contract Disqus had: the page publishes its settings in
+// the global `remark_config` before the widget's script is added, and that script publishes
+// `REMARK42` once it has run. Both are typed here from the Remark42 1.19 documentation ("Frontend
+// Configuration": the options list and "Themes") and hold only the options src/scripts/remark42.ts
+// sets - the widget ships no type definitions with the script it serves, so nothing here is
+// checked against the real thing. `REMARK42` is optional for the reason the note on
+// renderMathInElement below gives: it comes from a tag on another server, which can fail to load.
+type Remark42Theme = "light" | "dark" | "auto";
+
+type Remark42Config = {
+  host: string;
+  site_id: string;
+  url: string;
+  components: Array<"embed" | "last-comments" | "counter">;
+  theme: Remark42Theme;
+  locale: string;
+  show_rss_subscription: boolean;
+};
 
 interface Window {
-  disqus_config?: (this: DisqusPageConfig) => void;
+  remark_config?: Remark42Config;
+  REMARK42?: { changeTheme: (theme: Remark42Theme) => void };
 }
 
 // Checked 2026-09-26 with the move to Clerk (CLERK.md step 3): Clerk needs no global declared here.

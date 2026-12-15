@@ -1,0 +1,125 @@
+---
+// The comments under a post and under a video: the button that reveals them, the element the
+// Remark42 widget mounts into, and the script that loads the widget on the first reveal. One page
+// carries one of these.
+//
+// Added 2026-12-15 at the owner's word, in place of src/components/Disqus.astro, which is deleted.
+// Remark42 is a comment server the club hosts itself; Disqus was an outside service. What the
+// server needs, how to run it on this machine and how to take the change back are in REMARK42.md.
+//
+// The owner asked for the look to stay as close to the Disqus block as it can. Two things do that:
+// - Everything outside the widget is the Disqus component's markup: the same wrapper, the same
+//   button with the same classes and labels, the same spacing above the block. Until the button is
+//   pressed the page is the one a visitor knew.
+// - The widget itself is a frame served by the Remark42 server, and this site's styles cannot
+//   reach into it. Its look is set by remark42/custom.css, a stylesheet the server hands to the
+//   widget; the measurements behind every rule are in that file.
+//
+// What a caller passes is one address. Disqus keyed a thread by an address and an identifier;
+// Remark42 keys it by the address alone (Remark42 1.19 documentation, "Frontend Configuration":
+// `url` "is used as unique identifier for comments thread"). The routes build that address with
+// postUrl() and videoUrl() and Astro.site, as they did for Disqus, so a thread belongs to the
+// page's address on the published site whichever host the page is opened on - the dev server
+// included.
+//
+// The labels are literals here, as they were in Disqus.astro: src/i18n/strings.ts is a copy of the
+// theme's en.toml and its header forbids inventing keys in it.
+import { site } from "../config";
+
+interface Props {
+  /** The canonical address of the page being commented on; Remark42 keys a thread by it. */
+  url: string;
+  /**
+   * true on a paid video's page. The button stays hidden until the page has confirmed that the
+   * visitor is signed in (src/scripts/paid-video.ts sends site.videoAccess.signedInEvent), so
+   * every signed-in visitor sees the comments on a paid video, access or not, and a guest does
+   * not. The owner's decision of 2026-09-28, carried over from Disqus.astro unchanged.
+   * Presentation only: a thread can also be read from the comment server itself.
+   */
+  locked?: boolean;
+}
+
+const { url, locked = false } = Astro.props;
+const { siteId, locale } = site.remark42;
+// One address per build, as for the access service: the dev server talks to the Remark42 on this
+// machine, the published site to the club's server (Astro 4, "Using environment variables":
+// import.meta.env.DEV is true only under astro dev).
+const host = import.meta.env.DEV ? site.remark42.devHost : site.remark42.host;
+---
+
+{
+  /* Nothing is rendered while there is no server to ask: site.remark42.host is empty until the
+  owner has deployed Remark42, and a button that could only show an error would be worse than no
+  button. The dev server always has an address, so the block is always there in development. */
+}
+{
+  host && (
+    <Fragment>
+      {/* The wrapper and the button are Disqus.astro's, classes and labels included (the outline
+      of 2026-09-28: a thin border-gray-200 line and rounded-lg corners, like the previous/next
+      cards). A locked block starts with the class hidden and says so in data-locked; a class and
+      not the hidden attribute, because flex would beat the attribute. Only the ids are new, and
+      the two labels are also in data attributes, so that the script reads them instead of
+      repeating them. */}
+      <div
+        id="comments-loader"
+        class:list={["my-6 flex flex-col items-center", locked && "hidden"]}
+        data-locked={locked ? "true" : undefined}
+      >
+        <button
+          id="comments-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="remark42"
+          data-label-show="Показать комментарии"
+          data-label-hide="Скрыть комментарии"
+          class="rounded-lg border border-gray-200 px-2 py-1 text-base text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 md:px-3 md:py-2 md:text-lg dark:text-gray-200 dark:hover:bg-slate-800 dark:hover:text-white"
+        >
+          Показать комментарии
+        </button>
+      </div>
+
+      {/* The id is the one the widget looks for by itself (Remark42 1.19, "Installation"). The
+      spacing and the hidden start are the Disqus thread element's. The class that forced the
+      light colour scheme on the Disqus frame is not carried over: it worked around white text in
+      Disqus's white form fields (VISUAL-FIXTURES.md, section 6), and Remark42 paints its own
+      fields and their text in both themes. */}
+      <div
+        id="remark42"
+        class="mt-10 hidden w-full"
+        data-host={host}
+        data-site-id={siteId}
+        data-url={url}
+        data-locale={locale}
+      >
+        {/* Shown by the script when the widget's file cannot be fetched. The colours are the
+        button's, so the line is readable in both themes. */}
+        <p
+          id="comments-error"
+          class="hidden text-center text-base text-gray-600 dark:text-gray-200"
+        >
+          Комментарии сейчас недоступны. Попробуйте открыть страницу позже.
+        </p>
+      </div>
+
+      {/* The text stands inside a paragraph on purpose: the Astro 4 compiler emitted a bare text
+      node after an empty noscript block in the Disqus component (its note of 2026-09-28), and the
+      paragraph is what kept the text inside. */}
+      <noscript>
+        <p>
+          Чтобы увидеть комментарии, включите JavaScript. Комментарии работают
+          на <a href="https://remark42.com/">Remark42</a>.
+        </p>
+      </noscript>
+    </Fragment>
+  )
+}
+
+{
+  /* At the top level of the template, never inside the expression above: a bundled script block
+  written inside an expression is not collected into the page bundle at all (AGENTS.md, the entry
+  of 2026-09-22 about the carousel). The script returns at once on a page without the block. */
+}
+<script>
+  import "../scripts/remark42";
+</script>

@@ -264,11 +264,12 @@ const page: PageLike = {
       "Template Directives Reference"). It is written out so that the intent is not a side effect
       of the attribute list. */
     }
-    <script
-      is:inline
-      id="dsq-count-scr"
-      src={`https://${site.disqus.shortname}.disqus.com/count.js`}
-      async></script>
+    {
+      /* Removed 2026-12-15 at the owner's word, with the move from Disqus to Remark42
+      (REMARK42.md): the tag the note above describes. It loaded count.js from Disqus on every
+      page of the site, and nothing ever used it - no link on the site asked for a comment count.
+      Remark42 has a counter of its own, which is likewise not loaded until a page needs one. */
+    }
 
     <ScrollToTop />
 

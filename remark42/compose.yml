@@ -1,0 +1,55 @@
+# Remark42 for the published site: the comment server on the club's own machine.
+# Added 2026-12-15 with the move from Disqus to Remark42. REMARK42.md, section 6, walks through
+# everything this file needs around it: the machine, the address with https, and the settings.
+#
+#   cp .env.example .env        then fill .env in (it holds the secrets and is not in git)
+#   docker compose up -d        start; the server comes back by itself after a reboot
+#   docker compose logs -f      watch it
+#   docker compose down         stop; the comments stay in ./var
+#
+# Run these in this folder, on the server. The dev server of this repository does not use this
+# file: that is compose.dev.yml.
+#
+# The values come from the Remark42 1.19 documentation ("Command-Line Interface parameters",
+# "Installation", "Configure Instance on a different domain", "Custom styles") and the keys from
+# the Compose file reference ("Define services in Docker Compose").
+
+name: klub-remark42
+
+services:
+  remark42:
+    # A fixed version and not "latest": custom.css is written against the class names of this
+    # version, and a release that renames one says so in its notes (REMARK42.md, section 9).
+    image: ghcr.io/umputun/remark42:v1.19.0
+    # The reverse proxy in front reaches the server by this name when it runs in Docker too, and
+    # the commands of REMARK42.md (backup, import) name it.
+    container_name: remark42
+    restart: always
+    ports:
+      # 127.0.0.1 in front keeps the port off the internet: without an address Docker listens on
+      # every interface and goes around the machine's firewall. Readers come in through the
+      # reverse proxy, which adds https and passes the request on to this port.
+      - "127.0.0.1:8080:8080"
+    env_file:
+      # The address of the server, the secret and the sign-in settings. Required: without it the
+      # server has no SECRET and no REMARK_URL, and Compose stops with an error instead of
+      # starting something half-configured.
+      - path: ./.env
+        required: true
+    environment:
+      # The site id: every comment is stored under it. The same string as site.remark42.siteId in
+      # src/config.ts; changing one without the other shows every page as having no comments.
+      SITE: biolocation
+      # Which sites may show the widget in a frame, and where a sign-in may send a reader back to.
+      # 'self' is the server's own pages; the address is the published site. When the site moves
+      # to a domain of its own, add that address here. The single quotes around self are part of
+      # the value, so the whole of it is in double quotes.
+      ALLOWED_HOSTS: "'self',https://debi7.github.io"
+    volumes:
+      # Everything the server keeps: the comments (one BoltDB file), the avatars and the daily
+      # backups under ./var/backup. This folder is the thing to copy off the machine.
+      - ./var:/srv/var
+      # The stylesheet that makes the widget look like the Disqus block it replaced. A mount of
+      # one file follows the file it started with: after a `git pull` that changes custom.css,
+      # run `docker compose up -d --force-recreate` so that the new file is mounted.
+      - ./custom.css:/srv/web/custom.css:ro

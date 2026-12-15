@@ -1,5 +1,10 @@
 # Disqus comments on a post: how it works, and why it is built this way
 
+**History since 2026-12-15.** On the branch `remark42-comments` the comments moved from Disqus to Remark42, a comment
+server the club hosts itself, at the owner's word. `src/components/Disqus.astro`, the key `disqus` in `src/config.ts`
+and the count script in `Base.astro`, which this file describes, are gone on that branch. This file is kept as the
+record of how the Disqus block worked and why. The current account is [REMARK42.md](REMARK42.md).
+
 Written on 2026-09-18. It describes the comments block as it stands now, the reason every part of it is shaped the
 way it is, and how to run it and see it working. Everything quoted below is a measurement taken on this project:
 `npm run check`, `npm run build`, the built pages in `dist/`, and the post page loaded in a browser.

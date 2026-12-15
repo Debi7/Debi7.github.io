@@ -9,7 +9,10 @@
 import type { InferGetStaticPropsType } from "astro";
 import VideoLayout from "../../layouts/VideoLayout.astro";
 import { getVideos, videoUrl } from "../../lib/video";
-import Disqus from "../../components/Disqus.astro";
+// Changed 2026-12-15 at the owner's word: the comments are Remark42's, in place of the Disqus
+// component this line imported (REMARK42.md). The notes in this file that name Disqus are
+// history; what they say about the address and about a paid video still holds.
+import Remark42 from "../../components/Remark42.astro";
 
 export async function getStaticPaths() {
   const videos = await getVideos();
@@ -54,9 +57,10 @@ const commentsUrl = new URL(videoUrl(video), Astro.site).toString();
     the members-only block (block 2, lib/video.ts) still wait for access. `locked` means "until
     signed in" now (Disqus.astro). */
   }
-  <Disqus
-    url={commentsUrl}
-    identifier={video.slug}
-    locked={video.data.access === "paid"}
-  />
+  {
+    /* Changed 2026-12-15: Remark42 in place of Disqus, with the same rule for a paid video. It
+    takes the address alone - Remark42 has no second key beside it, so the identifier prop
+    (video.slug) went with the old component. */
+  }
+  <Remark42 url={commentsUrl} locked={video.data.access === "paid"} />
 </VideoLayout>

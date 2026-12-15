@@ -27,7 +27,36 @@ export const site = {
   // the string. Changing it moves every thread on the site to another Disqus account, so it is not
   // a per-page choice; the per-page values are the url and the identifier the component takes as
   // props. See DISQUS-FIX.md.
-  disqus: { shortname: "biolocation" },
+  // Removed 2026-12-15 at the owner's word: the `disqus` key that stood here, with the shortname
+  // "biolocation". The comments moved to Remark42 (the key below), and nothing reads a Disqus
+  // shortname any more. The note above is kept as the history of that setting. Measured the day
+  // before: Disqus had no site named "biolocation" - its embed answered "We were unable to load
+  // Disqus" on every page since commit 3d7629f of 2026-11-23 - and the site's earlier name,
+  // "biolocation-club", held no comment at all, so nothing was left behind (REMARK42.md).
+
+  // Added 2026-12-15 at the owner's word: the comments run on Remark42, a comment server the club
+  // hosts itself, in place of Disqus (REMARK42.md; src/components/Remark42.astro).
+  //
+  // `host` is the address of that server for the published site, with its scheme and without a
+  // slash at the end; it is the same string as REMARK_URL in the server's settings. It is empty
+  // until the owner has put the server on the internet, and while it is empty the published pages
+  // carry no comments block at all - a button that can only fail would be worse than none.
+  // `devHost` is the same program run on this machine by remark42/compose.dev.yml, which
+  // `npm run dev` uses instead: import.meta.env.DEV picks one at build time, as it does for
+  // videoAccess below, so a page carries one address. `localhost` and not 127.0.0.1 on purpose:
+  // the widget is a frame on that address, a reader's sign-in is kept in a cookie of that frame,
+  // and the browser keeps such a cookie over plain http only when the page and the frame are on
+  // the same host name. Open the dev site as http://localhost:4321/ for the same reason.
+  //
+  // `siteId` names this site inside the server (its SITE setting), and every comment is stored
+  // under it, so it is chosen once. `locale` is the language of the widget's own buttons and
+  // labels, one of the codes Remark42 ships; the interface of the site is Russian.
+  remark42: {
+    host: "",
+    devHost: "http://localhost:7791",
+    siteId: "biolocation",
+    locale: "ru",
+  },
 
   // Added 2026-09-19, asked for by the owner: how many posts one page of a list shows - on
   // /posts/, /tags/<tag>/ and /categories/<category>/. Hugo's default is 10; the owner chose 5.

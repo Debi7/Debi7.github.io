@@ -1,0 +1,559 @@
+/* The look of the Remark42 widget on the club's site: as close to the Disqus block it replaced as
+   the widget allows. Added 2026-12-15 at the owner's word (REMARK42.md, section 5).
+
+   How this file reaches a reader. The widget is a small page of its own inside a frame, served by
+   the Remark42 server, so the site's styles cannot touch it. The server answers /web/custom.css
+   with this file (both compose files mount it there), and the widget loads it after its own
+   styles. Its own rules sit in a cascade layer, so a rule here wins whatever its selector
+   (Remark42 1.19 documentation, "Custom styles"). The class names and the colour variables are the
+   ones that page lists as fixed; a release that renames one says so in its notes.
+
+   Where the numbers come from. On 2026-12-15 the Disqus block was opened on a post page in
+   headless Edge, in the light and in the dark theme, with the site name that still worked
+   ("biolocation-club"), and the computed styles inside its frame were read off. The look of one
+   comment and of a reply was read the same way from a public thread of the Disqus blog, on a test
+   page with the site's font and link colour. Every value below that says "Disqus" is one of
+   those readings.
+
+   Two things Disqus took from the site, and so does this file:
+   - the font. Disqus looks at the page around it and switches to "Georgia, Times, serif" when
+     that page is set in a serif face, which this site is;
+   - the accent colour. Disqus used the colour of the page's links for its own links, active tab
+     and avatars: rgb(21, 93, 252) in the light theme and rgb(96, 165, 250) in the dark one, the
+     two blues pinned in tailwind.config.cjs. If the site's link colour changes, change it here.
+
+   What cannot be copied is listed in REMARK42.md, section 5: the row of reactions, the round
+   sign-in icons, the three sort tabs and "N days ago" are parts of Disqus's own markup, and a
+   stylesheet changes how markup looks, not what it is. */
+
+:root {
+  --font-family: Georgia, Times, serif;
+}
+
+/* A colour variable holds three channels, "r, g, b", and the widget reads it as rgb(var(--x)). */
+:root.light {
+  --primary-color: 21, 93, 252; /* Disqus: the accent */
+  --primary-brighter-color:
+    20, 71, 230; /* the site's link colour under the pointer */
+  --link-color: 21, 93, 252;
+  --link-hover-color: 20, 71, 230;
+  --primary-text-color: 42, 46, 46; /* Disqus: body text */
+  --secondary-text-color: 101, 108, 122; /* Disqus: placeholder, footer links */
+  --lighter-text-color: 73, 78, 88; /* Disqus: the time under a name, "Reply" */
+  --line-color: 219, 223, 228; /* Disqus: the border of its name field */
+  --line-brighter-color: 194, 198, 204; /* Disqus: the line under its header */
+}
+
+:root.dark {
+  --primary-color: 96, 165, 250;
+  --primary-brighter-color: 142, 197, 255;
+  --link-color: 96, 165, 250;
+  --link-hover-color: 142, 197, 255;
+  --primary-text-color: 255, 255, 255; /* Disqus: body text in its dark look */
+  --secondary-text-color: 199, 201, 205;
+  --lighter-text-color:
+    179, 182, 188; /* Disqus: white at 0.7 on the site's dark panel */
+  /* Text on an accent-coloured button. Disqus wrote dark grey on its light blue in the dark look. */
+  --inverse-text-color: 17, 24, 39;
+  --line-color: 78, 90, 110;
+  --line-brighter-color: 194, 198, 204;
+  /* The widget's own dark greys would show as grey boxes on the site's dark blue panel. These are
+     the panel colour of the site's dark palette (--panel-bg in src/styles/custom.css) and one step
+     lighter, used by the sign-in pop-up and by menus. */
+  --primary-background-color: 17, 33, 59;
+  --secondary-background-color: 27, 46, 77;
+  --highlight-color: 27, 46, 77;
+}
+
+/* Disqus: 15px text on a 20px line. The widget sets 14px on the body and 16px on comments. */
+body {
+  font-size: 15px;
+  line-height: 20px;
+}
+
+/* ---------- the header ---------- */
+
+/* Disqus opens with a row that reads "N Comments" at the left and the reader's name at the right,
+   closed by a 2px line of rgb(194, 198, 204). The widget has a row in the same place, empty for a
+   guest and holding the reader's name after a sign-in; here it gets the title and the line. The
+   title is a fixed word: the widget has no count of comments in its markup to show beside it.
+   The height is fixed and the row never wraps, because the avatar below is placed by it. */
+.auth-panel {
+  box-sizing: border-box;
+  height: 50px;
+  margin-bottom: 24px;
+  border-bottom: 2px solid rgb(var(--line-brighter-color));
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.auth-panel::before {
+  content: "Комментарии";
+  color: rgb(var(--primary-text-color));
+}
+
+.dark .auth-panel::before {
+  color: rgb(255, 255, 255, 0.7); /* Disqus: its count in the dark look */
+}
+
+/* The reader's name goes to the right end of the row, where Disqus has it. */
+.auth-panel-column:first-child {
+  margin-inline-start: auto;
+  min-width: 0;
+}
+
+.auth-panel-user,
+.auth-panel-user-button {
+  font-size: 16px;
+  color: rgb(var(--lighter-text-color));
+}
+
+/* ---------- the comment form ---------- */
+
+/* Disqus has no panel behind its form: a rounded box for the text and the controls under it. The
+   widget draws a grey frame around the whole form with thick borders; it goes. The left padding
+   keeps room for the avatar tile below. */
+.comment-form,
+.comment-form_simple {
+  display: flex;
+  flex-direction: column;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.root-input {
+  margin-top: 0;
+  padding-inline-start: 62px;
+}
+
+/* Disqus: a 52px tile with 16px corners, in the accent colour, with the letter G for a guest,
+   to the left of the text box. The widget shows nothing there, so the tile is drawn here. It is
+   decoration only, and the empty alternative text after the slash keeps a screen reader quiet. */
+.root-input::before {
+  content: "G" / "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: rgb(var(--primary-color));
+  color: rgb(255, 255, 255);
+  font:
+    600 36px/52px Georgia,
+    Times,
+    serif;
+  text-align: center;
+}
+
+.dark .root-input::before {
+  color: rgb(78, 78, 78); /* Disqus: the letter in its dark look */
+}
+
+/* After a sign-in Disqus shows the reader's own picture in that place. The widget keeps the
+   picture in the header, beside the name, so it is moved from there onto the tile's place: 74px
+   down is the header (50px) and the gap under it (24px). The guest's letter goes. */
+.root:has(.auth-panel-user) .root-input::before {
+  content: none;
+}
+
+.auth-panel-user-avatar {
+  position: absolute;
+  inset-inline-start: 0;
+  top: 74px;
+  width: 52px;
+  height: 52px;
+  margin: 0;
+}
+
+.auth-panel-user-avatar .avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+}
+
+/* The formatting buttons. Disqus shows its own only while the box is in use; the widget shows
+   them always, in a grey bar above the box. They move under the box, lose the bar, and show
+   while the form has the cursor. */
+.comment-form-control-panel {
+  order: 2;
+  height: auto;
+  margin-top: 8px;
+  background: transparent;
+  justify-content: flex-start;
+}
+
+.comment-form:not(:focus-within) .comment-form-control-panel {
+  display: none;
+}
+
+.comment-form-actions {
+  order: 3;
+}
+
+/* Disqus: a white box, a 2px border of rgb(60, 78, 110) at 0.18, 16px corners, 69px tall, the
+   text 20px in from the edge, the placeholder in rgb(101, 108, 122). */
+.comment-form-field {
+  --height: 69px;
+  padding: 22px 20px;
+  border: 2px solid rgb(60, 78, 110, 0.18);
+  border-radius: 16px;
+  font-size: 15px;
+  line-height: 21px;
+}
+
+.comment-form .comment-form-field {
+  background: rgb(255, 255, 255);
+}
+
+.comment-form-field::placeholder {
+  color: rgb(var(--secondary-text-color));
+  opacity: 1;
+}
+
+/* Disqus, dark look: the box is white at 0.05 with a border of white at 0.2. */
+.dark .comment-form .comment-form-field {
+  background: rgb(255, 255, 255, 0.05);
+  border-color: rgb(255, 255, 255, 0.2);
+}
+
+.dark .comment-form-field::placeholder {
+  color: rgb(255, 255, 255, 0.6);
+}
+
+.comment-form .comment-form-actions,
+.comment-form .comment-form-preview-wrapper {
+  background: transparent;
+}
+
+/* Disqus: its buttons are the accent colour with bold serif text and round corners. */
+.action-button,
+.form-button {
+  border-radius: 12px;
+  font-size: 15px;
+}
+
+.form-button_large {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* The quiet button beside "Send". The widget fills it with the colour it uses for text on an
+   accent button, which this file makes dark in the dark theme, so it gets a fill of its own. */
+.form-button_secondary {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px rgb(var(--line-color));
+}
+
+.comment-form-markdown {
+  color: rgb(var(--secondary-text-color));
+}
+
+/* The name and email fields of the sign-in pop-up. Disqus: 13px text, a 2px border, 4px corners,
+   white in both looks. */
+.input {
+  border-width: 2px;
+  font-size: 13px;
+}
+
+.dark .input {
+  background-color: rgb(255, 255, 255);
+  color: rgb(42, 46, 46);
+}
+
+.dark .input::placeholder {
+  color: rgb(104, 122, 134);
+  -webkit-text-fill-color: rgb(104, 122, 134);
+}
+
+/* Disqus: small bold capitals in rgb(104, 122, 134) above its sign-in choices. */
+.auth-form-title {
+  font-size: 11px;
+  color: rgb(104, 122, 134);
+  text-align: start;
+}
+
+.dark .auth-form-title {
+  color: rgb(255, 255, 255, 0.6);
+}
+
+/* ---------- the sort choice ---------- */
+
+/* Disqus puts the order at the right, in bold 14px, and marks the chosen one with the accent
+   colour and a 3px line under it. */
+.root-sort-picker {
+  margin-top: 24px;
+  font-size: 14px;
+  font-weight: 600;
+  color: rgb(var(--secondary-text-color));
+}
+
+.sort-picker .select {
+  margin-inline-start: 6px;
+  padding: 0 0 3px;
+  border-radius: 0;
+  border-bottom: 3px solid rgb(var(--primary-color));
+  color: rgb(var(--primary-color));
+}
+
+/* ---------- a page without comments ---------- */
+
+/* Disqus: one centred line, 107px tall. The widget leaves the list empty and says nothing. */
+.root-threads:empty::after {
+  content: "Прокомментируйте первым.";
+  display: block;
+  line-height: 107px;
+  text-align: center;
+  color: rgb(var(--secondary-text-color));
+}
+
+/* ---------- one comment ---------- */
+
+/* Disqus: the avatar is a 52px tile with 16px corners at the left; the name, the time, the text
+   and the actions form a column 10px to its right, and the votes stand in front of "Reply". The
+   widget puts a 24px avatar in the line of the name, starts the text under it and pins the votes
+   to the top right corner. Here the comment becomes a grid, and the two wrappers around its parts
+   give their children to that grid:
+
+     column 1: the avatar
+     column 2: as wide as the votes, and nothing else decides its width
+     column 3: the rest
+
+   The name, the time and the text span columns 2 and 3. An item that spans the flexible column
+   does not widen column 2, which is why a long name cannot push "Reply" to the right. */
+.comment {
+  display: grid;
+  grid-template-columns: 52px auto minmax(0, 1fr);
+  column-gap: 10px;
+  padding: 12px 0;
+  font-size: 15px;
+  line-height: 21px;
+}
+
+.comment-info,
+.comment-body {
+  display: contents;
+}
+
+.comment-info > *,
+.comment-body > * {
+  grid-column: 2 / -1;
+}
+
+/* Anything else the widget puts straight into a comment goes under the text, never into the
+   avatar's column. The reply form is such a thing: it comes inside a plain wrapper, after the
+   two parts above. */
+.comment > :not(.comment-info):not(.comment-body) {
+  grid-column: 2 / -1;
+  grid-row: 5;
+}
+
+.comment-info > .comment-avatar {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  width: 52px;
+  height: 52px;
+  margin: 0;
+}
+
+.comment-avatar .avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+}
+
+/* Disqus: the name in the accent colour, bold, 15px. */
+.comment-info > .comment-user {
+  grid-row: 1;
+  min-height: 24px;
+  padding-inline-end: 28px; /* room for the mark in the corner, below */
+}
+
+.comment-user .comment-username,
+.comment-username {
+  color: rgb(var(--primary-color));
+  font-size: 15px;
+}
+
+/* Disqus: the time on a line of its own under the name, 12px, rgb(73, 78, 88). The avatar spans
+   these two lines and is taller than both, so the text starts 52px below the top of the comment,
+   as it does in Disqus. */
+.comment-info > .comment-time {
+  grid-row: 2;
+  align-self: start;
+  justify-self: start;
+  margin: 0;
+  font-size: 12px;
+  line-height: 14px;
+}
+
+.comment .comment-time,
+.comment .comment-time:hover {
+  color: rgb(var(--lighter-text-color));
+}
+
+/* The mark that leads to the parent comment. Disqus keeps its small grey marks in the top right
+   corner of a comment; this one goes there. */
+.comment-info > .comment-thread-starter {
+  grid-row: 1;
+  justify-self: end;
+  align-self: center;
+}
+
+/* Disqus: 15px text on a 21px line. */
+.comment-body > .comment-text {
+  margin: 0 0 4px;
+}
+
+.raw-content p,
+.raw-content blockquote {
+  margin: 0 0 8px;
+}
+
+/* The votes: out of the corner, into the last line, in front of "Reply". Disqus: 12px counts. */
+.comment-info > .comment-votes {
+  position: static;
+  grid-column: 2;
+  grid-row: 4;
+  align-self: center;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.comment-votes-score {
+  margin: 0;
+  padding: 2px 4px 2px 0;
+  min-width: 0;
+  font-weight: 500;
+}
+
+/* Disqus: "Reply" in rgb(73, 78, 88), 14px, medium weight - quieter than the accent. */
+.comment-body > .comment-actions {
+  grid-column: 3;
+  grid-row: 4;
+  font-size: 14px;
+  color: rgb(var(--lighter-text-color));
+}
+
+.comment-actions .action-button {
+  border-radius: 4px;
+  font-size: 14px;
+  font-weight: 500;
+  color: rgb(var(--lighter-text-color));
+}
+
+.comment-actions .action-button:hover {
+  color: rgb(var(--primary-color));
+}
+
+/* A folded comment keeps the widget's own one-line layout, with its 28px of room at the left for
+   the mark that unfolds it. */
+.comment_collapsed {
+  display: block;
+  padding-inline: 28px 0;
+}
+
+.comment_collapsed .comment-info {
+  display: flex;
+}
+
+.comment_collapsed .comment-info > .comment-avatar,
+.comment_collapsed .comment-avatar .avatar {
+  width: 20px;
+  height: 20px;
+  margin-inline-end: 8px;
+  border-radius: 6px;
+}
+
+.comment_collapsed .comment-info > .comment-time {
+  margin-inline: 8px;
+  align-self: center;
+}
+
+.comment_collapsed .comment-info > .comment-votes,
+.comment_collapsed .comment-info > .comment-thread-starter {
+  display: none;
+}
+
+/* ---------- replies ---------- */
+
+/* Disqus: a reply starts where the text of its parent starts, 62px in, and no line runs down the
+   side. The widget indents by 17px and draws a dotted line that folds the thread on a click; the
+   line is hidden until the pointer is on it, and the strip stays clickable. */
+.thread_indented {
+  margin-inline-start: 62px;
+}
+
+.thread-collapse::after {
+  border-inline-start-color: transparent;
+}
+
+/* A reply form opens under its comment, which already carries an avatar, so it has no tile. */
+.comment-form_reply {
+  margin-inline-start: 0;
+}
+
+/* ---------- narrow screens ---------- */
+
+/* A 62px step per level leaves a phone no room for the text of a third reply. */
+@media (max-width: 480px) {
+  .thread_indented {
+    margin-inline-start: 20px;
+  }
+
+  .comment {
+    grid-template-columns: 40px auto minmax(0, 1fr);
+  }
+
+  .comment-info > .comment-avatar,
+  .comment-avatar .avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+  }
+
+  .root-input {
+    padding-inline-start: 0;
+  }
+
+  .root-input::before {
+    content: none;
+  }
+
+  .auth-panel-user-avatar {
+    position: static;
+    width: 20px;
+    height: 20px;
+    margin-inline-end: 8px;
+  }
+
+  .auth-panel-user-avatar .avatar {
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+  }
+}
+
+/* ---------- the footer ---------- */
+
+/* Disqus: a 2px line above its footer, and its name at the right in bold 12px. */
+.root-copyright {
+  margin-top: 24px;
+  padding-top: 9px;
+  border-top: 2px solid rgb(215, 217, 228);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.dark .root-copyright {
+  border-top-color: rgb(169, 169, 169);
+}
+
+.root .root-copyright,
+.root .root-copyright-link {
+  color: rgb(var(--secondary-text-color));
+}

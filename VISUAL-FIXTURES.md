@@ -249,6 +249,11 @@ Commit `18c1428`.
 
 ## 6. The comment form in the dark theme
 
+**History since 2026-12-15.** This section describes the Disqus block. On the branch `remark42-comments` the comments
+run on Remark42 instead ([REMARK42.md](REMARK42.md)), and the fix below went with the Disqus component: Remark42 paints
+its own form fields and the text in them in both themes, so the element that holds the comments no longer forces the
+light colour scheme. The lesson of the section stands for any frame from another site.
+
 ### What was wrong
 
 The comments under a post and under a video come from Disqus, an outside service. Disqus shows its block as a small

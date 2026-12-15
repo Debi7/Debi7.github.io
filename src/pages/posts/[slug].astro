@@ -2,7 +2,10 @@
 import type { InferGetStaticPropsType } from "astro";
 import Post from "../../layouts/Post.astro";
 import { getPosts, postUrl } from "../../lib/posts";
-import Disqus from "../../components/Disqus.astro";
+// Changed 2026-12-15 at the owner's word: the comments are Remark42's, in place of the Disqus
+// component this line imported (REMARK42.md). The notes below that name Disqus are history; what
+// they say about the address still holds, because Remark42 keys a thread by that address too.
+import Remark42 from "../../components/Remark42.astro";
 
 export async function getStaticPaths() {
   const posts = await getPosts();
@@ -37,5 +40,9 @@ const commentsUrl = new URL(postUrl(post), Astro.site).toString();
     The identifier is passed as post.slug directly: the local postIdentifier alias only restated
     the prop's name, which Disqus.astro now documents on the prop itself. */
   }
-  <Disqus url={commentsUrl} identifier={post.slug} />
+  {
+    /* Changed 2026-12-15: Remark42 in place of Disqus. It takes the address alone - Remark42 has
+    no second key beside it, so the identifier prop (post.slug) went with the old component. */
+  }
+  <Remark42 url={commentsUrl} />
 </Post>

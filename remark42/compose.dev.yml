@@ -1,0 +1,56 @@
+# Remark42 on this machine only: the comment server that `npm run dev` talks to.
+# Added 2026-12-15 with the move from Disqus to Remark42 (REMARK42.md).
+#
+#   docker compose -f remark42/compose.dev.yml up -d      start
+#   docker compose -f remark42/compose.dev.yml down       stop; the comments are kept
+#   docker compose -f remark42/compose.dev.yml down -v    stop and delete the test comments
+#
+# Everything below is fixed on purpose, so that the server starts with no file to prepare. None of
+# it is fit for a server on the internet: SECRET is a known string, sign-in is anonymous, and the
+# address is plain http. The server for the published site is remark42/compose.yml.
+#
+# The values come from the Remark42 1.19 documentation ("Command-Line Interface parameters",
+# "Installation", "Custom styles") and the keys from the Compose file reference ("Define services
+# in Docker Compose").
+
+# The project name. Without it Compose would take the folder name, "remark42", and this file and
+# compose.yml would count as one project and replace each other's container.
+name: klub-remark42-dev
+
+services:
+  remark42:
+    # A fixed version and not "latest": custom.css is written against the class names of this
+    # version, and a release that renames one says so in its notes (REMARK42.md, section 9).
+    image: ghcr.io/umputun/remark42:v1.19.0
+    container_name: remark42-dev
+    # The dev server is started by hand, so it does not come back by itself after a reboot.
+    restart: "no"
+    ports:
+      # 127.0.0.1 in front keeps the port on this machine. 7791 follows the three local services
+      # the project already has (7787, 7789, 7790); 8080 is the port Remark42 listens on.
+      - "127.0.0.1:7791:8080"
+    environment:
+      # The address the browser reaches this server at. It is the same string as
+      # site.remark42.devHost in src/config.ts; change both together.
+      - REMARK_URL=http://localhost:7791
+      # The site id. The same string as site.remark42.siteId in src/config.ts.
+      - SITE=biolocation
+      # Signs the sessions. A known string is acceptable only because the port is local.
+      - SECRET=local-development-only-not-a-secret
+      # Anonymous sign-in: a reader types a name and comments. No account is needed to try the
+      # widget.
+      - AUTH_ANON=true
+      # Since 1.19 a comment with a link is held for an admin by default. This server has no
+      # admin, so nobody could approve it.
+      - PREMODERATION=none
+    volumes:
+      # A named volume and not a folder of the repository: the database is a single BoltDB file,
+      # and a folder on the Windows disk mounted into a Linux container is the slowest and least
+      # predictable place for it.
+      - remark42-dev-data:/srv/var
+      # The stylesheet that makes the widget look like the Disqus block it replaced. The server
+      # answers /web/custom.css with this file, and the widget loads it after its own styles.
+      - ./custom.css:/srv/web/custom.css:ro
+
+volumes:
+  remark42-dev-data:
