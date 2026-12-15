@@ -142,6 +142,33 @@ and the comment server 16 to 20 seconds after it. After Ctrl+C everything was go
 included; most of that time is Docker Desktop closing. The code is `scripts/comments-docker.mjs`, called from
 `scripts/dev-all.mjs`.
 
+### Without Docker
+
+Added later on 2026-12-15 at the owner's word: the site has to start and work on a machine where Docker is not
+installed, or is installed and cannot be started. It does, and nothing has to be switched over for it. Docker is
+needed for one thing only, the comment server of this machine. Installing the project (`npm ci`), `npm run dev`,
+`npm run dev:all`, `npm run build` and the checks do not use it.
+
+What `npm run dev:all` does in each case. Every time it prints one line that starts with `dev:all:`, and the site
+and the three local services start and run as on any other day:
+
+- Docker is not installed. The line says "Docker is not installed here", at once.
+- Docker Desktop is installed and cannot be started. The script tries once, then says "Docker Desktop did not
+  start".
+- Docker Desktop is running, or still starting, and its engine does not answer. The script asks for two minutes,
+  then says "Docker did not answer within two minutes". The site does not wait for that; it is up long before.
+- Docker works and the comment server does not come up, for instance because port 7791 is taken or the image cannot
+  be downloaded. The line says "the comment server did not start" and repeats the last lines Docker said.
+
+What a visitor of the local site sees in all four cases: a post page and a video page still have the button
+"Показать комментарии", and pressing it shows the line "Комментарии сейчас недоступны. Попробуйте открыть страницу
+позже." in place of the widget. No comment can be read or written until a comment server runs. Everything else on
+the page works. The button is not hidden beforehand, because a page asks the comment server nothing until the button
+is pressed (section 3), and so it cannot know.
+
+`npm run dev`, the site alone, never starts Docker; its pages behave the same way when no comment server runs.
+Section 12 says how each case was tried.
+
 ### The same by hand
 
 These steps are for `npm run dev`, which starts the site alone, and for looking at the comment server by itself.
@@ -252,6 +279,15 @@ answer. The widget does not mark a deleted comment by a name of its own, so the 
 widget's markup that the documentation does not promise; the comment above the rule names them, and they have to be
 looked at again when the version of Remark42 is raised. The rule needs a browser that knows the selector `:has()`:
 Chrome and Edge from 105, Safari from 15.4, Firefox from 121. An older browser shows what the widget shows by itself.
+
+A second rule of the same kind, the same day, also at the owner's word: one reader must not hide another. The widget
+shows "Скрыть пользователя" under every comment that is not the visitor's own, when the pointer is on the line of
+"Ответить". Pressing it hides that reader's comments for this visitor alone: the list is kept in the visitor's own
+browser and nothing is sent to the server, so nobody else sees any difference. The widget adds the button whatever
+the server's settings, so `custom.css` hides it. Under a visitor's own comment "Редактировать" and "Удалить" stay. A
+moderator keeps the button among the moderator's other controls, and has the real tool for this, blocking a reader
+for everybody (section 8). The rule goes by the place of the button in the markup, as the comment above it explains,
+and it needs `:has()` too.
 
 What does not match, and cannot be made to by a stylesheet. A stylesheet changes how the parts of a page look. It
 cannot add a part that the widget does not have.
@@ -487,6 +523,9 @@ itself: the controls appear under each comment for an admin.
   `PREMODERATION`, and its values are `links` (the default), `first`, `all` and `none`. `.env.example` sets `none`,
   because a server without an admin has nobody to approve anything. Once there is an admin, `links` is the sensible
   value.
+- Added later on 2026-12-15: a reader has no "Скрыть пользователя" any more (section 5). That button only hid a
+  reader's comments in the browser of whoever pressed it. Hiding a reader for everybody is the admin's "block", one
+  of the controls named above. It needs an admin, and who that is waits with the other questions of section 13.
 
 ## 9. Looking after the server
 
@@ -580,6 +619,16 @@ in `./var`.
   container and no Docker Desktop. Killing one of the services by hand did the same. With Docker Desktop already
   running only the container was started and stopped. A container started by hand beforehand was left running.
   Without the `docker` program on the path the script printed its one line of warning.
+- Without Docker, later the same day, at the owner's word. `scripts/comments-docker.mjs` was run the way
+  `dev-all.mjs` runs it, in a process whose path held either no `docker` program at all or a stand-in for one that
+  fails in a chosen way; the real Docker of the machine was not touched. No `docker`: one line at once. A Docker
+  Desktop that refuses to start: the two lines within a second, and no stop command on the way out. An engine that
+  never answers: one line after 120 seconds. A container that does not come up: one line with Docker's own words,
+  and `docker compose down` on the way out. In none of the four did the start throw or the process end with an
+  error. The page was looked at in headless Edge with the address of the comment server made unreachable: the button,
+  and after a press the line "Комментарии сейчас недоступны. Попробуйте открыть страницу позже.", readable in both
+  themes. The whole of `npm run dev:all` was not run without Docker that day: a `dev:all` of the owner's was running
+  and held the ports of the three services.
 
 The documentation used: Remark42 1.19.0, pages "Installation", "Command-Line Interface parameters", "Frontend
 Configuration", "Custom styles", "Authorization", "Configure Instance on a different domain", "Configure with Nginx",
@@ -609,6 +658,13 @@ the frame: a comment with the class `comment_useless` alone stays, and so does a
 comments get that class, and where the widget puts its own words in place of a text, was read in the widget's own
 script, `/web/remark.mjs`, as the dev server serves it; the documentation server `remark42-docs` was not running.
 The browser versions for `:has()` are from MDN's browser-compat-data. Looked at in Edge only.
+
+Hiding a user, the same day, in headless Edge on the dev server. As a reader who signed in and as a visitor who did
+not, "Скрыть пользователя" is not drawn under any of the four test comments, and no lone dot is left where it stood.
+Under the reader's own fresh comment "Ответить", "Редактировать" and "Удалить" are drawn, and "Удалить" deletes.
+What the button does, who gets it and what a moderator has beside it were read in the widget's script; there is no
+moderator on the dev server to look at. That the server refuses to delete a comment that has a reply was measured
+through its API, on a thread no page shows: 400, "parent comment with reply can't be edited".
 
 No documentation server covers Docker Desktop itself: `docker-docs` holds Docker Engine, Docker Build and Docker
 Compose. What this file says about Docker Desktop was measured on this machine, or read from the program's own help,

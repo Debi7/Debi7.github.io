@@ -556,6 +556,35 @@ body {
   color: rgb(var(--primary-color));
 }
 
+/* No "Hide user" for a reader. Added 2026-12-15 at the owner's word: one reader must not hide
+   another. Under every comment that is not the visitor's own the widget shows "Hide user",
+   whatever the server's settings. It hides that reader's comments for this visitor only: the list
+   is kept in the browser's own storage and nothing is sent to the server. Both facts were read in
+   the widget's script (/web/remark.mjs of 1.19).
+
+   The button has no name of its own. It is told by where it stands, in the block of extra actions
+   at the end of the line, which the widget shows when the pointer is on the line, with a dot in
+   front of it:
+   - under somebody else's comment that block holds "Hide user" alone;
+   - under the visitor's own comment it holds "Delete" alone, and the line then also has "Edit"
+     and the countdown of the time left to edit. The countdown is what the rule looks for.
+   The rule hides the whole block, dot included, when it holds one button or none and the line
+   has no countdown. One case looks like the first and is the second: the visitor's own comment in
+   its first five minutes, when somebody has already replied to it. The widget offers "Delete"
+   there without "Edit", and the server refuses that delete (measured through the API: 400,
+   "parent comment with reply can't be edited"). So the rule hides a button there that could not
+   work.
+
+   A moderator has more buttons in that block and keeps "Hide user" among them; that was read in
+   the script, there is no moderator on the dev server. Whether it stays belongs to the question
+   of who moderates (REMARK42.md, section 8). Look at this rule again when the version is raised,
+   as at the rule for a deleted comment below. An older browser, without :has(), keeps the
+   button. */
+.comment-actions:not(:has(.comment-actions-countdown))
+  > .comment-actions-additional:not(:has(> * + *)) {
+  display: none;
+}
+
 /* A folded comment keeps the widget's own one-line layout, with its 28px of room at the left for
    the mark that unfolds it. */
 .comment_collapsed {
