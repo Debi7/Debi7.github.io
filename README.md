@@ -24,6 +24,19 @@ npm run check:pages:stress   # a temporary copy with 159 generated posts, built 
 
 **Working on videos: start the site with `npm run dev:all`, not `npm run dev`.** Added 2026-09-28. `dev:all` starts the dev server and, next to it, the access service of paid videos on `http://127.0.0.1:7787` (`scripts/dev-all.mjs`). With plain `npm run dev` nothing answers a paid video's page, so a signed-in visitor gets "Видео сейчас недоступно" there (a guest still sees the sign-in box); public videos and the rest of the site work either way. Ctrl+C stops both; `PAID-VIDEO.md` section 3 has the details. Added 2026-12-15: `dev:all` starts the comment server as well, and Docker Desktop first when it is not running; "The comments run on Remark42" below and `REMARK42.md` section 4 say what it starts and what it stops.
 
+Added 2026-12-15, so that the whole list stands in one place. This is everything `npm run dev:all` starts:
+
+| What                                                  | Address                  | What it is for                                                   |
+| ----------------------------------------------------- | ------------------------ | ---------------------------------------------------------------- |
+| The site (`astro dev`)                                | `http://localhost:4321/` | the pages                                                        |
+| The access service (`scripts/video-access-dev.mjs`)   | `http://127.0.0.1:7787`  | paid videos (`PAID-VIDEO.md`)                                    |
+| The content service (`scripts/content-admin-dev.mjs`) | `http://127.0.0.1:7789`  | the admin panel at `/admin/posts/` (`ADMIN.md`)                  |
+| The status service (`scripts/statuses-dev.mjs`)       | `http://127.0.0.1:7790`  | the admin panel at `/admin/users/` (`ADMIN.md`)                  |
+| Docker Desktop, when it is not running yet            | -                        | runs the container of the next row                               |
+| The comment server (Remark42 in a container)          | `http://localhost:7791`  | the comments under a post and a video (`REMARK42.md`, section 4) |
+
+Ctrl+C stops all of it. The first four are processes of the script, and it always ends them. The last two it stops only when it started them itself: a Docker Desktop or a comment server that was already running is left running. On a machine without Docker the first four start as before, with one line of warning about the comments.
+
 ## Skeleton status
 
 The build is green and every Hugo route has an Astro file. **All six menu items are ported** - Home, Categories, Posts, Video, Tags and About - along with every page they link to. Five of them were ported from Hugo by 2026-09-09; Video is the colleague's addition of 2026-09-20 to 2026-09-22 and has no Hugo counterpart ([VIDEO-PAGE.md](VIDEO-PAGE.md)). The single-post layout, the last page that rendered placeholder markup, shows the article since 2026-09-17, with the table-of-contents sidebar, the previous and next links, the share links and the comments (Disqus until 2026-12-15, Remark42 on the branch `remark42-comments` since: [REMARK42.md](REMARK42.md)). Two `TODO(migration §N)` comments remain in `src/`, each naming the exact Hugo source: `Callout.astro` (§6) and the rest of `site.ts` (§7). [MIGRATION-PLAN.md](MIGRATION-PLAN.md) §4.1 tracks the work per menu item and gives the step-by-step procedure for porting one. `Plan §N` in the table below names the section of MIGRATION-PLAN.md a row belongs to; the rows are in the order the work was done, grouped by topic, not sorted by section.
