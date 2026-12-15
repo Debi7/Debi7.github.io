@@ -10,6 +10,16 @@
 # Run these in this folder, on the server. The dev server of this repository does not use this
 # file: that is compose.dev.yml.
 #
+# Added later on 2026-12-15. The file is written for a machine the club administers, with Docker
+# on it (REMARK42.md, section 6.2, "a virtual server"). On a container platform it is not used as
+# a file: it becomes the list of what to type into the platform's panel, and custom.css needs an
+# image of its own there, because a platform has no folder to mount it from.
+#
+# The file was also rehearsed on Windows that day, under Docker Desktop 4.102.0, in a scratch
+# folder, and behaved the same. On Windows the first command is `Copy-Item .env.example .env`.
+# Save .env as UTF-8: Compose reads it with Windows or Linux line endings, and refuses it when it
+# is UTF-16, which is what `>` writes in Windows PowerShell 5.1 (REMARK42.md, section 6.3).
+#
 # The values come from the Remark42 1.19 documentation ("Command-Line Interface parameters",
 # "Installation", "Configure Instance on a different domain", "Custom styles") and the keys from
 # the Compose file reference ("Define services in Docker Compose").

@@ -5,6 +5,14 @@
 #   docker compose -f remark42/compose.dev.yml down       stop; the comments are kept
 #   docker compose -f remark42/compose.dev.yml down -v    stop and delete the test comments
 #
+# Since later on 2026-12-15, at the owner's word, this server runs on Docker Desktop for Windows.
+# The first version of the file was run on the Docker inside WSL; nothing in it had to change for
+# the move. The three commands above are typed in PowerShell, in the root of the repository, with
+# Docker Desktop running: `docker desktop start`, then `docker desktop status` until it answers
+# "running". Measured that day on Docker Desktop 4.102.0 (Engine 29.10.1, Compose 5.8.1): the
+# server starts, answers on http://localhost:7791, serves custom.css as it is in the repository,
+# and keeps its comments across `down` and `up` (REMARK42.md, sections 4 and 12).
+#
 # Everything below is fixed on purpose, so that the server starts with no file to prepare. None of
 # it is fit for a server on the internet: SECRET is a known string, sign-in is anonymous, and the
 # address is plain http. The server for the published site is remark42/compose.yml.
@@ -24,10 +32,16 @@ services:
     image: ghcr.io/umputun/remark42:v1.19.0
     container_name: remark42-dev
     # The dev server is started by hand, so it does not come back by itself after a reboot.
+    # Added later on 2026-12-15: nor after Docker Desktop restarts, which it did by itself two
+    # minutes after its start that day, to install its own update. A page that says the comments
+    # are unavailable means this container is not running; `docker ps` shows whether it is.
     restart: "no"
     ports:
       # 127.0.0.1 in front keeps the port on this machine. 7791 follows the three local services
       # the project already has (7787, 7789, 7790); 8080 is the port Remark42 listens on.
+      # Measured on Docker Desktop for Windows on 2026-12-15: the port answers on 127.0.0.1 and
+      # not on ::1, the same machine's address in the newer numbering, and a browser that is
+      # given the name localhost reaches it all the same (Edge).
       - "127.0.0.1:7791:8080"
     environment:
       # The address the browser reaches this server at. It is the same string as
@@ -47,6 +61,11 @@ services:
       # A named volume and not a folder of the repository: the database is a single BoltDB file,
       # and a folder on the Windows disk mounted into a Linux container is the slowest and least
       # predictable place for it.
+      # Added later on 2026-12-15, with the move to Docker Desktop for Windows: this is also what
+      # the Docker documentation advises, "Volumes are the preferred mechanism for persisting
+      # data", because a mounted folder depends on the host's system and a volume does not (its
+      # page "Volumes"). Docker names the volume after the project, and `docker volume ls` lists
+      # it: klub-remark42-dev_remark42-dev-data.
       - remark42-dev-data:/srv/var
       # The stylesheet that makes the widget look like the Disqus block it replaced. The server
       # answers /web/custom.css with this file, and the widget loads it after its own styles.

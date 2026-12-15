@@ -7,12 +7,16 @@ to take the whole change back.
 
 ## 0. Where things stand
 
-- On this machine everything works. A local Remark42 server runs in Docker, `npm run dev` shows the comments block on
-  every post and video page, a reader can sign in with a name, post a comment and answer one. Section 4 has the two
-  commands.
+- On this machine everything works. A local Remark42 server runs in Docker Desktop for Windows, `npm run dev` shows
+  the comments block on every post and video page, a reader can sign in with a name, post a comment and answer one.
+  Section 4 has the commands.
 - On the published site nothing is shown yet. The site has no Remark42 server on the internet to ask, so the address
   of that server in `src/config.ts` is empty, and while it is empty the pages are built without a comments block.
-  Section 6 lists what the club has to set up, and the block appears after one line of `src/config.ts` is filled in.
+  The block appears after one line of `src/config.ts` is filled in.
+- The next step is a hosting for the comment server. The owner said so on 2026-12-15: the colleague looks for a
+  hosting that can run the container. Section 6 opens with the list of what such a hosting has to offer, written to
+  be read on its own. How readers sign in, who moderates and how the comments are sorted are put off until the
+  hosting is found (section 13).
 - Nothing was lost on the way. Disqus held no comment of this site: its feed of the latest comments for the site name
   `biolocation-club` was empty on 2026-12-15, and the name the code used since 2026-11-23, `biolocation`, did not
   exist in Disqus at all (section 12).
@@ -63,7 +67,8 @@ On the side of the site:
 
 On the side of the server, in the folder `remark42/`:
 
-- `compose.dev.yml` starts Remark42 on this machine, for development. Nothing has to be prepared for it.
+- `compose.dev.yml` starts Remark42 on this machine, for development, in Docker Desktop for Windows. Nothing has to
+  be prepared for it.
 - `compose.yml` starts Remark42 on the club's server, for the published site. It reads its secrets from a file `.env`
   beside it.
 - `.env.example` is the template of that `.env` file, with every setting explained.
@@ -99,10 +104,28 @@ fail with a dark line of text on a dark page.
 
 ## 4. Running it on this machine
 
-What is needed: Docker with Docker Compose. On this machine Docker runs inside WSL, so the two commands below are
-typed in a WSL terminal, in the folder of the repository (`/mnt/c/Projects/klub_biolocation_astro`).
+Rewritten later on 2026-12-15 at the owner's word: the comment server of this machine runs on Docker Desktop for
+Windows. The first version of this section ran it on the Docker inside WSL, the Linux system that Windows can run
+beside itself. Nothing in the repository depends on WSL any more.
 
-1. Start the comment server:
+What is needed: Docker Desktop for Windows. It is the Windows program that runs Docker and brings the two commands
+used below, `docker` and `docker compose`. It has to be in its usual mode, Linux containers, because Remark42 is a
+Linux program. Every command below is typed in PowerShell, for instance in the terminal of VS Code, in the folder of
+the repository (`C:\Projects\klub_biolocation_astro`).
+
+1. Start Docker Desktop, if it is not running yet. Open it from the Start menu, or type:
+
+   ```
+   docker desktop start
+   ```
+
+   Then ask it how far it has got, and go on when the answer is `running`:
+
+   ```
+   docker desktop status
+   ```
+
+2. Start the comment server:
 
    ```
    docker compose -f remark42/compose.dev.yml up -d
@@ -111,29 +134,42 @@ typed in a WSL terminal, in the folder of the repository (`/mnt/c/Projects/klub_
    The first start downloads the Remark42 image, about 150 MB. To check that the server is up, open
    `http://localhost:7791/web/` in a browser: it is Remark42's own demo page.
 
-2. Start the site as usual, `npm run dev`, and open it as `http://localhost:4321/`. Open any post, press "Показать
+3. Start the site as usual, `npm run dev`, and open it as `http://localhost:4321/`. Open any post, press "Показать
    комментарии", press "Войти", type a name and confirm. Write a comment.
 
-3. To stop the comment server:
+4. To stop the comment server:
 
    ```
    docker compose -f remark42/compose.dev.yml down
    ```
 
-   The test comments stay for the next start. Add `-v` at the end to delete them as well.
+   The test comments stay for the next start. Add `-v` at the end to delete them as well. Docker Desktop itself
+   keeps running after that; `docker desktop stop` stops it.
 
-Three things to know:
+Five things to know:
 
 - Open the site as `localhost`, not as `127.0.0.1`. The widget is a frame on `http://localhost:7791`, and it keeps a
   reader signed in with a cookie of that frame. A cookie is a small piece of data a site asks the browser to keep. Over
   plain `http` the browser keeps such a cookie only when the page and the frame are on the same host name. The
   Remark42 documentation says the same from its side: a widget on another site gets no session of its own over plain
   http. The published site is on `https`, where this limit does not apply (section 10).
-- The server limits how often one address may sign in and post. Three sign-ins within a few seconds got the answer
-  429, "You have reached maximum request limit", during the tests. A person typing by hand does not reach the limit.
+- When a page says "Комментарии сейчас недоступны", the comment server is not running. `docker ps` lists the
+  containers that run; the dev server is the one named `remark42-dev`. Start it again with the command of step 2. It
+  never comes back by itself, neither after Windows restarts nor after Docker Desktop does.
+- Docker Desktop can restart by itself soon after it was started. On this machine it had not been opened for about
+  five weeks. Within a minute of its start it began to install a newer version of itself, 4.102.0 in place of
+  4.99.0, and about two minutes after the start it restarted. The comment server that was running at that moment was
+  stopped, and the page said that the comments were unavailable. Nothing was lost: the comments were there after the
+  next start.
+- The test comments are not in the folder of the repository. Docker keeps them in a volume, a storage of its own,
+  named `klub-remark42-dev_remark42-dev-data`. That is why `git status` stays clean, and why deleting the folder
+  `remark42/` would not delete them; `down -v` does.
 - The log of the dev server starts with "failed to chown /srv to app:app". The server tries to take ownership of all
   its files at the start, and the stylesheet is mounted read-only, so that one step is refused. It is harmless: the
-  server starts and serves the stylesheet.
+  server starts and serves the stylesheet. `docker logs remark42-dev` shows the log.
+
+The server also limits how often one address may sign in and post. Three sign-ins within a few seconds got the answer
+429, "You have reached maximum request limit", during the tests. A person typing by hand does not reach the limit.
 
 ## 5. The look: what was copied from Disqus
 
@@ -188,17 +224,101 @@ looks like plain Remark42: a grey panel, a teal button and a sans-serif font.
 
 ## 6. What the published site needs
 
-Four things have to exist before the published site can show comments. The first three are the club's to arrange; the
-fourth is one line of code.
+The comment server has to run on a computer that is always on and that every reader's browser can reach. The club has
+no such computer yet. On 2026-12-15 the owner named this the next step: the colleague looks for a hosting where the
+container can be placed. A hosting is a company that rents out such a computer, or a place on one, by the month.
 
-1. A machine that is always on and reachable from the internet, with Docker on it. Any small Linux server will do: the
-   program is one container, and the whole of its data is one folder. The server planned for the self-hosted version
-   of the site (`.specify/consilium/2026-10-09-self-hosted-rewrite.md`) is a natural place for it.
+This section has three parts. 6.1 is the list of what the hosting has to offer, and it can be read without the rest
+of this file. 6.2 names the two kinds of hosting that fit and the kinds that do not. 6.3 is the setting up, once a
+hosting is chosen.
+
+### 6.1 What the hosting has to offer
+
+The eight points are in the order in which a cheap or free plan most often fails them. Each one says where the fact
+comes from.
+
+1. It runs a container from a public image. An image is the packed program that a container is started from. Ours is
+   `ghcr.io/umputun/remark42:v1.19.0`; the Remark42 documentation lists the same version on Docker Hub as
+   `umputun/remark42:v1.19.0`. It is built for two kinds of processor, amd64 and arm64 (Remark42 documentation,
+   "Docker image tags"), and it takes about 150 MB (measured here).
+2. It gives the container a disk that outlives the container. This is the point to ask about first. The server keeps
+   everything it knows in one folder inside the container, `/srv/var`: the comments, the readers' pictures and the
+   daily backups. Many hostings hand a container a temporary disk, which is emptied whenever the container is
+   restarted or replaced by a new version. On such a disk every comment would be lost at the first restart. The
+   hosting must offer a lasting disk, usually called a volume or persistent storage, that can be attached at
+   `/srv/var`. It can be the smallest one on offer: the whole folder of the test server, with four comments and three
+   pictures, took less than 100 KB (measured here).
+3. It gives the server an address with https, and looks after the certificate. The address can be one the hosting
+   lends, such as `something.hosting.example`, or a domain of the club's own. Https is not optional: the published
+   site is on https, and a browser refuses to load an http frame into an https page. A hosting that gives only a bare
+   machine fits too, but then the https is ours to set up (6.3).
+4. It lets us give the program its settings as environment variables, and keeps one of them hidden. An environment
+   variable is a named setting that a program receives when it starts. The hidden one is `SECRET`, the string that
+   signs the readers' sessions.
+5. It runs exactly one copy of the container. The comments are one database file that the running server keeps open.
+   The Remark42 documentation shows the server that way: its example for Kubernetes asks for one copy and stops the
+   old container before it starts a new one ("Deploy with Kubernetes"). A hosting that starts several copies to share
+   the load has to let that be switched off. Whether two copies on one disk would work was not checked; nothing in
+   the documentation suggests it.
+6. It passes the readers' requests to port 8080 of the container. That is the port Remark42 listens on. If the
+   hosting wants an address to check that the program is alive, it is `/ping` on the same port (the same example).
+7. It keeps the container running all the time. A plan that puts the container to sleep while nobody visits still
+   works, with two costs: the first reader after a pause waits until it wakes, and the daily backup is written only
+   while it runs. The program is small. Here it started in about a second and took between 9 and 17 MB of memory
+   while idle (measured); the Kubernetes example reserves 25 MB for it. The smallest plan is enough.
+8. The readers can reach it. `CLOUDFLARE.md`, section 4, worked the same question out for the access service of the
+   paid videos; the same care applies to the place the comments live.
+
+The same list as questions to put to a hosting:
+
+- Can I run a container from a public Docker image, `ghcr.io/umputun/remark42:v1.19.0`?
+- Does the container get a disk that keeps its files across restarts and new deployments? How large, at what price?
+- Do I get an https address? Can a domain of my own be attached later?
+- Can I set environment variables, and can one of them be hidden?
+- Does the container run all the time, and as one copy?
+- What does the smallest plan cost a month, and how is it paid for?
+
+### 6.2 Which kinds of hosting fit
+
+Two kinds fit.
+
+- A virtual server. It is a rented Linux machine on which the club is the administrator. We install Docker on it
+  ourselves and start the server with `remark42/compose.yml`, which is written for exactly this case. The https is
+  ours to add, with a reverse proxy (6.3). Everything needed is in this repository already. The price is more to look
+  after: the machine's own updates and its firewall. The server planned for the self-hosted version of the site
+  (`.specify/consilium/2026-10-09-self-hosted-rewrite.md`) would be such a machine.
+- A container platform. Here the club has no machine. We name the image and type the settings into the platform's
+  panel; the platform runs the container, gives it an https address and a disk. There is less to look after.
+  `compose.yml` is not used there as a file. It becomes the list of what to type in: the image, the port 8080, the
+  disk at `/srv/var`, the two settings it holds (`SITE` and `ALLOWED_HOSTS`) and the settings of `.env.example`.
+
+  One thing is missing for a platform: the stylesheet. `compose.yml` hands `custom.css` to the container as a file
+  from the folder beside it, and Compose can do that only on the machine where that folder is (Compose file
+  reference, "volumes": a relative path on the host works only when Compose deploys to a local runtime). A platform
+  has no such folder. It needs an image of our own instead: the Remark42 image with `custom.css` already inside. That
+  is a description of two lines and a place to publish the image. It is not in the repository yet, because where the
+  image is published depends on the platform. Without it the widget works on a platform and looks like plain
+  Remark42 (section 5).
+
+These kinds do not fit:
+
+- a hosting that only hands out ready files, as GitHub Pages does;
+- a hosting that runs short functions and gives them no disk, as the Workers of the paid videos are;
+- an ordinary shared hosting for PHP sites, which runs no containers.
+
+### 6.3 Setting it up
+
+Four things have to exist before the published site can show comments. The first three are the club's to arrange; the
+fourth is one line of code. The steps are written for a virtual server; on a container platform steps 2 and 3 are
+done in the platform's panel.
+
+1. The hosting, chosen by the list of 6.1, with Docker on it. The program is one container, and the whole of its data
+   is one folder.
 2. An address for the comment server, with https. For example `https://comments.example.org`, where `example.org` is
-   a domain the club owns. Https is not optional: the published site is on https, and a browser refuses to load an
-   http frame into an https page. The usual way to get https is a reverse proxy, a program that receives the readers'
-   requests, holds the certificate and passes the requests on to Remark42. The Remark42 documentation has a ready
-   configuration for nginx and for Reproxy (its pages "Configure with Nginx" and "Configure with Reproxy").
+   a domain the club owns. On a virtual server the usual way to get https is a reverse proxy, a program that receives
+   the readers' requests, holds the certificate and passes the requests on to Remark42. The Remark42 documentation
+   has a ready configuration for nginx and for Reproxy (its pages "Configure with Nginx" and "Configure with
+   Reproxy").
 3. The folder `remark42/` of this repository on that machine, with a file `.env` made from `.env.example`. Then, in
    that folder:
 
@@ -223,6 +343,14 @@ What `compose.yml` has been checked for: with a test `.env` the server started, 
 `custom.css`, wrote its data into `./var`, and answered with the header that lets only its own pages and
 `https://debi7.github.io` show the widget. What has not been checked, because it needs the real machine: the reverse
 proxy and the certificate.
+
+The same file was rehearsed on this Windows machine as well, under Docker Desktop, in a scratch folder on the Windows
+disk. It behaved the same: the database, the pictures and the first backup appeared in `var\` beside the file, and
+four test comments were still there after a restart. Two things about `.env` on Windows came out of that rehearsal.
+Compose reads the file whether its lines end the Windows way or the Linux way. Compose refuses the file when it is
+saved as UTF-16, with the error "unexpected character in variable name", and Windows PowerShell 5.1 writes UTF-16
+whenever output is sent into a file with `>`. So on Windows make `.env` by copying the template,
+`Copy-Item .env.example .env`, and fill the copy in with an editor.
 
 One more setting belongs to the real server. Behind a reverse proxy the server sees every request as coming from the
 proxy. `TRUSTED_PROXY` in `.env` tells it which proxy to believe about the reader's real address. Without it the
@@ -343,16 +471,36 @@ in `./var`.
   widget loads from the built files, and the script is 4.4 KB with nothing of the content of the site in it.
 - `astro check`: no errors. `npm run build`: 174 pages. `npm run check:pages`: passed. `prettier --check .` reports
   the same files as on `main` and none of this branch.
+- Docker Desktop for Windows, later the same day: version 4.102.0, with Docker Engine 29.10.1 and Docker Compose
+  5.8.1. The command of section 4, typed in PowerShell in the root of the repository, downloaded the image and
+  started the dev server in nine seconds. The server answered on `http://localhost:7791` and handed out `custom.css`
+  byte for byte as it is in the repository. Four comments posted through its API were there after `down` and `up`.
+  In headless Edge a post page of a spare dev server of the site showed the widget with those comments in the light
+  and in the dark theme. The first of these browser runs showed "Комментарии сейчас недоступны" instead: Docker
+  Desktop had just updated itself and restarted, which stopped the container (section 4). `remark42/compose.yml` was
+  rehearsed the same way in a scratch folder (section 6.3).
 
 The documentation used: Remark42 1.19.0, pages "Installation", "Command-Line Interface parameters", "Frontend
 Configuration", "Custom styles", "Authorization", "Configure Instance on a different domain", "Configure with Nginx",
-"Automatic and Manual Backup", "Migration from Disqus/WordPress/Commento to Remark42", "API", and the notes of
-release 1.19.0; Docker, the Compose file reference; Astro 4.16, "Scripts and Event Handling" and "Using environment
+"Automatic and Manual Backup", "Migration from Disqus/WordPress/Commento to Remark42", "API", "Deploy with
+Kubernetes", "Backend Development Guidelines", the list of the image's tags, and the notes of release 1.19.0; Docker,
+the Compose file reference and the page "Volumes"; Astro 4.16, "Scripts and Event Handling" and "Using environment
 variables". All of them through the local documentation servers `remark42-docs`, `docker-docs` and `astro-docs`.
+
+No documentation server covers Docker Desktop itself: `docker-docs` holds Docker Engine, Docker Build and Docker
+Compose. What this file says about Docker Desktop was measured on this machine, or read from the program's own help,
+`docker desktop --help`.
 
 ## 13. Open questions for the owner
 
-- Where will the comment server run, and under which address? Everything else waits for this.
+Open, and first in line:
+
+- Where will the comment server run, and under which address? Everything else waits for this. On 2026-12-15 the owner
+  said how it gets answered: the colleague looks for a hosting where the container can be placed. Section 6.1 is the
+  list to choose by.
+
+Put off by the owner on 2026-12-15 until the hosting is found:
+
 - Which ways of signing in should readers have? Anonymous is ready; Telegram, email and the accounts of other
   services each need something from the club (section 7).
 - Who moderates?
