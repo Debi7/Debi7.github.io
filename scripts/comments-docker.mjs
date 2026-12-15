@@ -19,13 +19,25 @@
 // first. What this run started is remembered in `mine`, and each mark is set before the command
 // that starts the thing, so that a start interrupted half-way is undone as well.
 //
-// Changed later on 2026-12-15 at the owner's word: only the container is stopped at the end, and
-// Docker Desktop never is, not even one that this run started. Docker Desktop is shared. Between
-// the start and the end of this script another program may have put its own containers into it,
-// and stopping Docker Desktop stops them all. Looking first whether other containers run would
-// not settle it, because one may be started right after the look. So `mine` remembers the
-// container alone. The price: a Docker Desktop started here stays running and keeps its memory
-// until `docker desktop stop` or its own menu ends it; the line printed at its start says so.
+// Added later on 2026-12-15 at the owner's word: one more condition before Docker itself is
+// stopped. Docker is shared, and while the site runs another program may have started containers
+// of its own in it. So a Docker that this run started is stopped at the end only when every
+// container still running in it belongs to this project; otherwise it stays, and so it does when
+// it does not answer the question. A container is this project's when it was started from one of
+// the two compose files in remark42/ (ownProjects below). What this cannot see is a container
+// that another program starts in the moment between the question and the stop.
+//
+// The same day, also at the owner's word: the script tells Windows from Linux, in that order.
+// - Windows: Docker is Docker Desktop, started and stopped with `docker desktop start` and
+//   `docker desktop stop`.
+// - Linux: Docker Desktop if it is installed, and otherwise Docker Engine, which is a service of
+//   the system, started with `systemctl start docker` (Docker documentation, "Start the daemon").
+//   That takes the rights of an administrator, and nobody can be asked for a password here: no
+//   child of dev-all.mjs reads the keyboard. So the script tries without asking, and when it may
+//   not, it prints the command for a person to type.
+// - Anything else, a Mac for instance: Docker Desktop, as on Windows.
+// This is for a machine somebody works on. The published comment server is started by
+// remark42/compose.yml alone (REMARK42.md, section 6.3), and no script may ever stop its Docker.
 //
 // What the Docker commands do was read from their own help (`docker desktop --help`,
 // `docker container inspect --help`) and measured on Docker Desktop 4.102.0 for Windows: no
@@ -42,7 +54,18 @@ const composeFile = "remark42/compose.dev.yml";
 const containerName = "remark42-dev";
 const address = "http://localhost:7791";
 
-const mine = { container: false };
+// The names of the Compose projects in remark42/compose.dev.yml and remark42/compose.yml (their
+// key `name`). Compose writes the name on every container it starts, as the label
+// com.docker.compose.project (measured with Compose 5.8.1). A third compose file of this project
+// has to be added here, or its containers count as somebody else's.
+const ownProjects = ["klub-remark42-dev", "klub-remark42"];
+
+// Windows first, then Linux (the header).
+const isWindows = process.platform === "win32";
+const isLinux = !isWindows && process.platform === "linux";
+
+// `service` is the Docker Engine of a Linux system; `desktop` is Docker Desktop anywhere.
+const mine = { desktop: false, service: false, container: false };
 let cancelled = false;
 let inFlight;
 
@@ -50,16 +73,20 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * Runs one docker command without a shell and never throws.
+ * Changed later on 2026-12-15: `program` was added, because a Linux system starts Docker with a
+ * program of its own, systemctl. What is said here about `docker` holds for it too; docker() below
+ * is the short form for `docker` itself.
  *
+ * @param {string} program the program to run, found on the path
  * @param {string[]} args the arguments after `docker`
  * @param {number} timeoutMs after this long the command is killed and counts as failed
  * @returns {Promise<{ ok: boolean, out: string }>} `ok` is false as well when there is no
  *   `docker` program at all; `out` is what the command printed, both streams together
  */
-function docker(args, timeoutMs) {
+function run(program, args, timeoutMs) {
   return new Promise((resolve) => {
     let out = "";
-    const child = spawn("docker", args, {
+    const child = spawn(program, args, {
       cwd: root,
       stdio: ["ignore", "pipe", "pipe"],
     });
@@ -78,17 +105,17 @@ function docker(args, timeoutMs) {
   });
 }
 
+const docker = (args, timeoutMs) => run("docker", args, timeoutMs);
+
 // The engine answers: Docker is installed, started, and past its own start-up.
-const engineUp = async () =>
-  (await docker(["info", "--format", "{{.ServerVersion}}"], 15_000)).ok;
+const engine = () => docker(["info", "--format", "{{.ServerVersion}}"], 15_000);
+const engineUp = async () => (await engine()).ok;
 
 // Is the Docker Desktop program running, whether or not its engine answers yet? This decides
 // whose it is: one that is already running, or still starting, was started by somebody else and
 // is not stopped at the end.
-// Later on 2026-12-15: nothing is stopped by this answer any more (the header); it only decides
-// whether there is a Docker Desktop to start.
 async function desktopRunning() {
-  if (process.platform === "win32") {
+  if (isWindows) {
     // Windows is asked, not Docker: `docker desktop status` takes 16 seconds to say no while
     // Docker Desktop is off, and tasklist takes a tenth of one. com.docker.backend.exe is the
     // program behind Docker Desktop. Both measured on Docker Desktop 4.102.0.
@@ -102,6 +129,42 @@ async function desktopRunning() {
   // Elsewhere the command itself: it fails while Docker Desktop is not running and succeeds
   // while it is running or still starting. Not measured outside Windows.
   return (await docker(["desktop", "status"], 30_000)).ok;
+}
+
+// systemctl without a question for a password (its option --no-ask-password): the command fails
+// instead, and the caller says what a person can type.
+const service = (verb, ...units) => ["--no-ask-password", verb, ...units];
+
+// Starts the Docker of this system when it is not running, and marks it as this run's. Returns
+// what went wrong as a sentence, or undefined when Docker was started or is starting already.
+async function startDocker(say) {
+  // On Linux the two kinds of Docker have to be told apart first. Docker Desktop brings the
+  // command `docker desktop`, which Docker Engine alone does not have.
+  if (isLinux && !(await docker(["desktop", "version"], 15_000)).ok) {
+    // "active" or "activating": somebody else has started it, and it is theirs.
+    const state = await run("systemctl", ["is-active", "docker"], 15_000);
+    if (cancelled || /^(active|activating)/.test(state.out)) return;
+    say("the Docker service is not running, starting it for the comments...");
+    mine.service = true;
+    const started = await run("systemctl", service("start", "docker"), 180_000);
+    if (cancelled || started.ok) return;
+    mine.service = false;
+    return "the Docker service did not start (by hand: sudo systemctl start docker)";
+  }
+  // Only a Docker Desktop that is not running at all is started here, and so is ours.
+  if ((await desktopRunning()) || cancelled) return;
+  say("Docker Desktop is not running, starting it for the comments...");
+  mine.desktop = true;
+  const started = await docker(["desktop", "start"], 180_000);
+  // Interrupted: the mark stays, so that the end stops what may have begun to start.
+  if (cancelled) return;
+  if (!started.ok) {
+    mine.desktop = false;
+    return "Docker Desktop did not start";
+  }
+  // A second guard for the same question: this is what the command prints when somebody
+  // else got there first (measured wording, 4.102.0).
+  if (/already running/i.test(started.out)) mine.desktop = false;
 }
 
 /**
@@ -118,21 +181,22 @@ export async function startComments(say) {
       say(`Docker is not installed here; ${without}.`);
       return;
     }
-    if (!(await engineUp())) {
+    const first = await engine();
+    if (!first.ok) {
       if (cancelled) return;
-      // Only a Docker Desktop that is not running at all is started here, and so is ours.
-      // Later on 2026-12-15: ours or not, it is left running at the end (the header).
-      if (!(await desktopRunning())) {
-        if (cancelled) return;
+      // Linux: Docker runs, and this user may not talk to it. Starting it would not help.
+      if (isLinux && /permission denied/i.test(first.out)) {
         say(
-          "Docker Desktop is not running, starting it for the comments; it stays running when this ends...",
+          `this user may not use Docker (it has to be in the group "docker"); ${without}.`,
         );
-        const started = await docker(["desktop", "start"], 180_000);
-        if (cancelled) return;
-        if (!started.ok) {
-          say(`Docker Desktop did not start; ${without}.`);
-          return;
-        }
+        return;
+      }
+      // Moved into startDocker() later on 2026-12-15, when Linux was added.
+      const problem = await startDocker(say);
+      if (cancelled) return;
+      if (problem) {
+        say(`${problem}; ${without}.`);
+        return;
       }
       const deadline = Date.now() + 120_000;
       while (!(await engineUp())) {
@@ -188,10 +252,25 @@ export function cancelComments() {
   if (inFlight) inFlight.kill();
 }
 
+// The running containers that are not this project's, by name; undefined when Docker does not say.
+// `docker ps` lists the running ones only (Docker documentation, "docker container ls").
+function otherContainers() {
+  const list = spawnSync(
+    "docker",
+    ["ps", "--format", '{{.Names}}\t{{.Label "com.docker.compose.project"}}'],
+    { encoding: "utf8", timeout: 15_000 },
+  );
+  if (list.status !== 0) return undefined;
+  return list.stdout
+    .split("\n")
+    .map((line) => line.trim().split("\t"))
+    .filter(([name, project]) => name && !ownProjects.includes(project))
+    .map(([name]) => name);
+}
+
 /**
  * Stops what startComments() started, and only that. Synchronous on purpose: dev-all.mjs calls it
  * from the handler of its "exit" event. Safe to call when nothing was started, and twice.
- * Later on 2026-12-15: that is the container alone; Docker Desktop is never stopped (the header).
  *
  * @param {(line: string) => void} say prints one line for the person at the terminal
  */
@@ -206,5 +285,26 @@ export function stopCommentsSync(say) {
       timeout: 60_000,
     });
   }
-  // No `docker desktop stop` here, on purpose: the header says why.
+  if (!mine.desktop && !mine.service) return;
+  const [program, args] = mine.desktop
+    ? ["docker", ["desktop", "stop"]]
+    : // The socket as well: while it listens, the next docker command starts the service again.
+      ["systemctl", service("stop", "docker.service", "docker.socket")];
+  mine.desktop = mine.service = false;
+  // Asked after the container is down and right before the stop (the header).
+  const others = otherContainers();
+  if (!others) {
+    say("Docker did not say what else runs in it, so it is left running.");
+    return;
+  }
+  if (others.length > 0) {
+    say(
+      `Docker is left running: containers of other programs run in it (${others.join(", ")}).`,
+    );
+    return;
+  }
+  say(
+    "no other program uses Docker; stopping it, as this script started it...",
+  );
+  spawnSync(program, args, { stdio: "ignore", timeout: 120_000 });
 }

@@ -33,9 +33,9 @@
 // The guarantee above holds for it in the form the project uses everywhere: on the way out this
 // script stops the container and Docker Desktop when it started them itself, and leaves them
 // running when they were running before it.
-// Changed later on 2026-12-15 at the owner's word: on the way out this script stops the Remark42
-// container only. Docker Desktop stays running even when this script started it, because other
-// programs may have started containers of their own in it meanwhile (scripts/comments-docker.mjs).
+// Added later on 2026-12-15 at the owner's word: a Docker that this script started is stopped only
+// when nothing but this project's containers runs in it, and it is started the way the system
+// wants it, Docker Desktop on Windows, the Docker service on Linux (scripts/comments-docker.mjs).
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 // Added 2026-12-15 with the comment server (the note above).
@@ -189,6 +189,5 @@ process.on("exit", () => {
   for (const { child } of children) kill(child);
   // Added 2026-12-15: last of all, the comment server this run started, and Docker Desktop if
   // this run started it. Synchronous, as everything in an "exit" handler has to be.
-  // Later the same day: the comment server only; Docker Desktop is left running (the header).
   stopCommentsSync(say);
 });

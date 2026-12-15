@@ -124,29 +124,59 @@ npm run dev:all
 ```
 
 It starts everything local work needs: the site, the three local services it already started, and since that day
-the comment server as well. For the comment server it does what the steps below do by hand. When Docker Desktop is
-not running, it starts it. Then it starts the Remark42 container. The site does not wait for either: it is ready
+the comment server as well. For the comment server it does what the steps below do by hand. When Docker is not
+running, it starts it. Then it starts the Remark42 container. The site does not wait for either: it is ready
 first, and the comments follow a few seconds later. Then open `http://localhost:4321/`, as in step 3 below.
 
-Ctrl+C stops the site, the three services and the comment server. In Docker the script stops one container, its own,
-and nothing else:
+Ctrl+C stops the site, the three services and the comment server. The script stops only what it started itself:
 
 - a comment server that it started is stopped, and the comments are kept;
 - a comment server that was already running, started by hand or by another `dev:all`, is left running;
-- Docker Desktop is left running in every case, also when the script started it.
+- Docker that was already running is left running;
+- Docker that the script started is stopped when every container still running in it belongs to this project, and is
+  left running when there is a container of another program. The script then prints the names of those containers.
 
-The last line was changed later on 2026-12-15 at the owner's word. Until then the script stopped a Docker Desktop that
-it had started. But Docker Desktop is shared: while the site runs, another program may start containers of its own in
-it, and stopping Docker Desktop would stop them too. Looking for such containers first would not be safe either,
-because one may be started right after the look. The price is that a Docker Desktop started for the comments goes on
-running and keeps its memory. Stop it when nothing needs it, from its own menu or with `docker desktop stop`.
+The last rule was settled later on 2026-12-15 at the owner's word. Docker is shared: while the site runs, another
+program may start containers of its own in it, and stopping Docker would stop them too. The script asks Docker for the
+running containers after it has stopped its own and right before it would stop Docker. A container belongs to this
+project when it was started from `compose.dev.yml` or `compose.yml` in `remark42/`. When Docker does not answer the
+question, it is left running. One thing the script cannot see: a container that another program starts in the moment
+between the question and the stop. Containers that start together with Docker by themselves count as well, so on a
+machine that has such containers Docker is left running.
 
 On a machine without Docker the script prints one line of warning and starts everything else as before; the pages
 then say that the comments are unavailable.
 
 Measured on this machine, from a Docker Desktop that was off: the site answered 13 to 18 seconds after the command
-and the comment server 16 to 26 seconds after it. After Ctrl+C the script ended in 2 seconds; while it still stopped
-Docker Desktop as well, that took 16. The code is `scripts/comments-docker.mjs`, called from `scripts/dev-all.mjs`.
+and the comment server 16 to 26 seconds after it. After Ctrl+C the script ended in 2 seconds when Docker Desktop was
+left running, and in 16 when it was stopped as well. The code is `scripts/comments-docker.mjs`, called from
+`scripts/dev-all.mjs`.
+
+### Windows and Linux
+
+Added later on 2026-12-15 at the owner's word: the script finds out which system it runs on, Windows first and then
+Linux, because Docker is started differently there.
+
+- Windows. Docker is Docker Desktop, a program. The script starts it with `docker desktop start` and stops it with
+  `docker desktop stop`.
+- Linux. Docker is usually Docker Engine, a service: a program the system itself runs in the background. The script
+  starts it with `systemctl start docker` and stops it with `systemctl stop`. If Docker Desktop for Linux is
+  installed, the script uses that instead, as on Windows.
+- Any other system, a Mac for instance, is treated like Windows. That was not tried.
+
+Two things are different on Linux:
+
+- Starting the service takes the rights of an administrator. The script cannot ask for a password, so it tries
+  without one. When the system refuses, it prints the command to type, `sudo systemctl start docker`, and the site
+  runs without comments. On Debian and Ubuntu the service starts with the system, so there it normally runs already.
+- An ordinary user may talk to Docker only as a member of the group `docker`. When the user is not in it, the script
+  says so. The Docker documentation, "Linux post-installation steps for Docker Engine", adds a user with
+  `sudo usermod -aG docker $USER`; the user then has to sign out and in again.
+
+This is about a machine somebody works on. `npm run dev:all` does not put the site on the internet. The site is
+published as files (`DEPLOY.md`), and the comment server of the published site is started on its own machine by
+`docker compose up -d` from `compose.yml` (section 6.3). That file is the same on every system, and the server has to
+run all the time, so no script may stop its Docker.
 
 ### Without Docker
 
@@ -160,7 +190,7 @@ and the three local services start and run as on any other day:
 
 - Docker is not installed. The line says "Docker is not installed here", at once.
 - Docker Desktop is installed and cannot be started. The script tries once, then says "Docker Desktop did not
-  start".
+  start". On Linux the line is "the Docker service did not start", with the command to type.
 - Docker Desktop is running, or still starting, and its engine does not answer. The script asks for two minutes,
   then says "Docker did not answer within two minutes". The site does not wait for that; it is up long before.
 - Docker works and the comment server does not come up, for instance because port 7791 is taken or the image cannot
@@ -640,6 +670,20 @@ in `./var`.
   stand for another program. A real Ctrl+C ended the script in 2 seconds: no port taken, the comment server gone,
   Docker Desktop and the second container still running. A Ctrl+C while Docker Desktop is still starting was tried
   on the stand-in only: the script sends Docker no further command.
+- Stopping Docker only when nothing else runs in it, and Linux, later still the same day. On Windows five cases were
+  tried on a stand-in for Docker Desktop. Docker was stopped when no container was left and when only the container of
+  `compose.yml` was; it was left running when containers of other programs ran, when Docker did not answer, and when it
+  had been running before. The whole of `npm run dev:all` ran with the real Docker Desktop already on, and left it on.
+  Stopping the real Docker Desktop was not repeated with this version; it is the command measured earlier that day.
+  Linux was a container with Node 20.20 and a real Docker Engine 29.5.2 of its own. It has no systemd, so `systemctl`
+  was a stand-in that started and stopped the real engine. There `npm ci` and the whole of `npm run dev:all` ran: the
+  site and the comment server answered, and after Ctrl+C no process of the site and no Docker was left. A second
+  container kept Docker running, a Docker that ran before stayed, and both refusals (no right to start the service, a
+  user outside the group `docker`) gave their one line. A real Linux machine, and Docker Desktop for Linux, were not
+  tried.
+- The sources for Linux: docs.docker.com, "Start the daemon", "Linux post-installation steps for Docker Engine",
+  "Install Docker Desktop on Linux" and "docker container ls", and the manual page of systemctl on freedesktop.org. They
+  were read on the sites, because the documentation servers `docker-docs` and `linux-docs` were not running.
 
 The documentation used: Remark42 1.19.0, pages "Installation", "Command-Line Interface parameters", "Frontend
 Configuration", "Custom styles", "Authorization", "Configure Instance on a different domain", "Configure with Nginx",
