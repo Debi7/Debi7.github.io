@@ -128,19 +128,25 @@ the comment server as well. For the comment server it does what the steps below 
 not running, it starts it. Then it starts the Remark42 container. The site does not wait for either: it is ready
 first, and the comments follow a few seconds later. Then open `http://localhost:4321/`, as in step 3 below.
 
-Ctrl+C stops everything. The script stops only what it started itself:
+Ctrl+C stops the site, the three services and the comment server. In Docker the script stops one container, its own,
+and nothing else:
 
 - a comment server that it started is stopped, and the comments are kept;
-- Docker Desktop is stopped when the script started it, and is left running when it was running already;
-- a comment server that was already running, started by hand or by another `dev:all`, is left running.
+- a comment server that was already running, started by hand or by another `dev:all`, is left running;
+- Docker Desktop is left running in every case, also when the script started it.
+
+The last line was changed later on 2026-12-15 at the owner's word. Until then the script stopped a Docker Desktop that
+it had started. But Docker Desktop is shared: while the site runs, another program may start containers of its own in
+it, and stopping Docker Desktop would stop them too. Looking for such containers first would not be safe either,
+because one may be started right after the look. The price is that a Docker Desktop started for the comments goes on
+running and keeps its memory. Stop it when nothing needs it, from its own menu or with `docker desktop stop`.
 
 On a machine without Docker the script prints one line of warning and starts everything else as before; the pages
 then say that the comments are unavailable.
 
 Measured on this machine, from a Docker Desktop that was off: the site answered 13 to 18 seconds after the command
-and the comment server 16 to 20 seconds after it. After Ctrl+C everything was gone in 16 seconds, Docker Desktop
-included; most of that time is Docker Desktop closing. The code is `scripts/comments-docker.mjs`, called from
-`scripts/dev-all.mjs`.
+and the comment server 16 to 26 seconds after it. After Ctrl+C the script ended in 2 seconds; while it still stopped
+Docker Desktop as well, that took 16. The code is `scripts/comments-docker.mjs`, called from `scripts/dev-all.mjs`.
 
 ### Without Docker
 
@@ -629,6 +635,11 @@ in `./var`.
   and after a press the line "Комментарии сейчас недоступны. Попробуйте открыть страницу позже.", readable in both
   themes. The whole of `npm run dev:all` was not run without Docker that day: a `dev:all` of the owner's was running
   and held the ports of the three services.
+- Leaving Docker Desktop running, later the same day, with the whole of `npm run dev:all` on a spare port. Docker
+  Desktop was off; the script started it and the comment server. Then a second container was started by hand, to
+  stand for another program. A real Ctrl+C ended the script in 2 seconds: no port taken, the comment server gone,
+  Docker Desktop and the second container still running. A Ctrl+C while Docker Desktop is still starting was tried
+  on the stand-in only: the script sends Docker no further command.
 
 The documentation used: Remark42 1.19.0, pages "Installation", "Command-Line Interface parameters", "Frontend
 Configuration", "Custom styles", "Authorization", "Configure Instance on a different domain", "Configure with Nginx",

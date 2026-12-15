@@ -19,6 +19,14 @@
 // first. What this run started is remembered in `mine`, and each mark is set before the command
 // that starts the thing, so that a start interrupted half-way is undone as well.
 //
+// Changed later on 2026-12-15 at the owner's word: only the container is stopped at the end, and
+// Docker Desktop never is, not even one that this run started. Docker Desktop is shared. Between
+// the start and the end of this script another program may have put its own containers into it,
+// and stopping Docker Desktop stops them all. Looking first whether other containers run would
+// not settle it, because one may be started right after the look. So `mine` remembers the
+// container alone. The price: a Docker Desktop started here stays running and keeps its memory
+// until `docker desktop stop` or its own menu ends it; the line printed at its start says so.
+//
 // What the Docker commands do was read from their own help (`docker desktop --help`,
 // `docker container inspect --help`) and measured on Docker Desktop 4.102.0 for Windows: no
 // documentation server covers Docker Desktop. `docker compose down` stops and removes the
@@ -34,7 +42,7 @@ const composeFile = "remark42/compose.dev.yml";
 const containerName = "remark42-dev";
 const address = "http://localhost:7791";
 
-const mine = { desktop: false, container: false };
+const mine = { container: false };
 let cancelled = false;
 let inFlight;
 
@@ -77,6 +85,8 @@ const engineUp = async () =>
 // Is the Docker Desktop program running, whether or not its engine answers yet? This decides
 // whose it is: one that is already running, or still starting, was started by somebody else and
 // is not stopped at the end.
+// Later on 2026-12-15: nothing is stopped by this answer any more (the header); it only decides
+// whether there is a Docker Desktop to start.
 async function desktopRunning() {
   if (process.platform === "win32") {
     // Windows is asked, not Docker: `docker desktop status` takes 16 seconds to say no while
@@ -111,21 +121,18 @@ export async function startComments(say) {
     if (!(await engineUp())) {
       if (cancelled) return;
       // Only a Docker Desktop that is not running at all is started here, and so is ours.
+      // Later on 2026-12-15: ours or not, it is left running at the end (the header).
       if (!(await desktopRunning())) {
         if (cancelled) return;
-        say("Docker Desktop is not running, starting it for the comments...");
-        mine.desktop = true;
+        say(
+          "Docker Desktop is not running, starting it for the comments; it stays running when this ends...",
+        );
         const started = await docker(["desktop", "start"], 180_000);
-        // Interrupted: the mark stays, so that the end stops what may have begun to start.
         if (cancelled) return;
         if (!started.ok) {
-          mine.desktop = false;
           say(`Docker Desktop did not start; ${without}.`);
           return;
         }
-        // A second guard for the same question: this is what the command prints when somebody
-        // else got there first (measured wording, 4.102.0).
-        if (/already running/i.test(started.out)) mine.desktop = false;
       }
       const deadline = Date.now() + 120_000;
       while (!(await engineUp())) {
@@ -184,6 +191,7 @@ export function cancelComments() {
 /**
  * Stops what startComments() started, and only that. Synchronous on purpose: dev-all.mjs calls it
  * from the handler of its "exit" event. Safe to call when nothing was started, and twice.
+ * Later on 2026-12-15: that is the container alone; Docker Desktop is never stopped (the header).
  *
  * @param {(line: string) => void} say prints one line for the person at the terminal
  */
@@ -198,12 +206,5 @@ export function stopCommentsSync(say) {
       timeout: 60_000,
     });
   }
-  if (mine.desktop) {
-    mine.desktop = false;
-    say("stopping Docker Desktop, which this script started...");
-    spawnSync("docker", ["desktop", "stop"], {
-      stdio: "ignore",
-      timeout: 120_000,
-    });
-  }
+  // No `docker desktop stop` here, on purpose: the header says why.
 }
