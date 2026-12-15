@@ -231,6 +231,12 @@ What matches, with the Disqus reading it was taken from:
   the reader's own picture after a sign-in.
 - A comment: a 52px picture with corners rounded by 16px at the left; the name in the accent colour, bold; the time
   under the name in small grey type; the text; then the votes and "Ответить" in one quiet line.
+- The votes under a comment, since later on 2026-12-15, when the owner asked for thumbs: a thumb up, the score, a
+  thumb down. Each thumb is 16px in a button 24px high, the number is 12px and stands 7px from a thumb, and the
+  first thumb starts 8px in from the text above it, all as read off Disqus. The widget draws an arrow down, the
+  number and an arrow up; `custom.css` redraws the arrows as thumbs and swaps their places. A reader who cannot vote
+  on a comment, because they did not sign in or because it is their own, sees one grey thumb in front of the number
+  and no buttons. A vote the reader has cast turns its thumb to the accent colour; that one is not a Disqus reading.
 - A reply: it starts 62px to the right, under the text of the comment it answers, with no line down the side.
 - The line "Прокомментируйте первым." on a page without comments.
 - The footer: a 2px line and the name of the engine at the right, in small bold type.
@@ -244,9 +250,10 @@ cannot add a part that the widget does not have.
   switches on emoji in the text of a comment. A request for reactions on an article, number 1781 in the project's
   GitHub repository, was answered in 2024 with "remark42 supports two reactions with up and down arrows for voting"
   and moved to a discussion, number 1784, which was not read.
-- Under a comment Disqus showed a thumb up and a thumb down, each with a count of its own. Remark42 shows an arrow
-  down, one score and an arrow up, and shows the arrows to a signed-in reader only (section 7, "Votes under a
-  comment"). `custom.css` moves them into the line of "Ответить" and leaves their look as the widget draws it.
+- Under a comment Disqus showed a thumb up and a thumb down, each with a count of its own, to every visitor.
+  Remark42 has one number for both, the score, and gives its two buttons to a signed-in reader only (section 7,
+  "Votes under a comment"). The look of the buttons was brought to Disqus later that day (the list above); two counts
+  out of one number, and buttons for a visitor who did not sign in, are beyond a stylesheet.
 - Disqus counted the comments in its header, "0 Комментариев". The widget has no count in its page, so the header
   reads "Комментарии".
 - Disqus showed round icons of the sign-in services and a name field under the text box. Remark42 has one button,
@@ -569,6 +576,11 @@ Kubernetes", "Backend Development Guidelines", the list of the image's tags, and
 the Compose file reference and the pages "Volumes" and "docker compose down"; Node.js 20, "Process" and "Child
 process"; Astro 4.16, "Scripts and Event Handling" and "Using environment variables". All of them through the local
 documentation servers `remark42-docs`, `docker-docs`, `nodejs-docs` and `astro-docs`.
+
+The thumbs, the same day: screenshots of the widget in the light and in the dark theme, as a reader who signed in
+and voted, as a visitor who did not sign in, with an open reply form and at a phone's width, set beside the thread of
+the Disqus blog measured in the morning. The frame of the widget answers with the header `img-src *`, so a thumb
+could not be a picture inside the stylesheet; it is cut out with `clip-path`, and that was looked at in Edge only.
 
 The pages about votes ("Command-Line Interface parameters", "Frontend Configuration" and "API" again, and the
 request number 1781) were read later that day on the project's own site, remark42.com, and on GitHub, without the

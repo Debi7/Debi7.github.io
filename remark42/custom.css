@@ -424,11 +424,117 @@ body {
   font-weight: 500;
 }
 
-.comment-votes-score {
+/* Changed later on 2026-12-15, with the thumbs below. The room around the number is now given by
+   the thumbs on both sides of it, so the number itself has none (it had 2px 4px 2px 0). It also
+   keeps the colour of the text whatever its sign. Disqus: a count in rgb(42, 46, 46), 12px, with
+   nothing behind it; the widget writes a positive score in green on a green tint and a negative
+   one in red on a red tint. */
+.comment-votes-score,
+.comment-votes-score_positive,
+.comment-votes-score_negative {
   margin: 0;
-  padding: 2px 4px 2px 0;
+  padding: 0;
   min-width: 0;
   font-weight: 500;
+  color: rgb(var(--primary-text-color));
+  background: none;
+}
+
+/* ---------- the votes as thumbs ---------- */
+
+/* Added later on 2026-12-15 at the owner's word, when the votes were switched on. Disqus: a thumb
+   up with the count of the likes, then a thumb down with the count of the dislikes. Each thumb is
+   a 16px drawing in rgb(73, 78, 88) inside a 24px high button, its count stands 7px to its right,
+   and the first thumb starts 8px in from the text above it. The widget has one number for both,
+   the score, and draws an arrow down, the number, an arrow up. Here the arrows become thumbs and
+   change places: thumb up, the score, thumb down. Two counts cannot be made out of one number.
+
+   How a thumb is drawn. The frame of the widget takes pictures from web addresses only: its
+   Content-Security-Policy says "img-src *", and that star does not cover a picture written into
+   a stylesheet as data. So the thumb is not a picture. It is a square in the colour of the text,
+   cut to the outline of a thumb with clip-path. The outline is the "thumb up" of the Material
+   Icons (Google, Apache License 2.0), drawn for a 24px square. clip-path does not scale a path,
+   so the square is 24px, scaled to two thirds, and its negative margins give back the room it
+   does not take. The thumb down is the same drawing turned upside down. A browser that cannot
+   cut along a path fails the @supports test, skips all of this and shows the widget's arrows.
+   Looked at in Edge only.
+
+   The order on the screen is changed with "order". The order for the keyboard stays the
+   widget's: down first, then up.
+
+   Not a Disqus reading: the colour of a vote the reader has cast. Disqus would have to be signed
+   in to for that. It is the accent, as for everything else that is active in this file; the
+   widget uses green for up and red for down. */
+@supports (clip-path: path("M0 0h1v1z")) {
+  .comment-votes > .comment-votes-up {
+    order: 1;
+    padding: 4px 7px 4px 8px;
+  }
+
+  .comment-votes > .tooltip-root {
+    order: 2;
+  }
+
+  .comment-votes > .comment-votes-down {
+    order: 3;
+    padding: 4px 8px 4px 7px;
+  }
+
+  .comment-votes-button {
+    opacity: 1;
+    color: rgb(var(--lighter-text-color));
+  }
+
+  .comment-votes-up:hover,
+  .comment-votes-down:hover {
+    color: rgb(var(--primary-text-color));
+  }
+
+  .comment-votes-up_active,
+  .comment-votes-down_active,
+  .comment-votes-up_active:hover,
+  .comment-votes-down_active:hover {
+    color: rgb(var(--primary-color));
+  }
+
+  .comment-votes-button > svg {
+    display: none;
+  }
+
+  .comment-votes-button::before,
+  .comment-votes_disabled::before {
+    content: "";
+    display: block;
+    flex: none;
+    width: 24px;
+    height: 24px;
+    margin: -4px;
+    background: currentColor;
+    clip-path: path(
+      evenodd,
+      "M9 21h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.58 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2zM9 9l4.34-4.34L12 10h9v2l-3 7H9V9zM1 9h4v12H1z"
+    );
+    transform: scale(0.6667);
+  }
+
+  .comment-votes-down::before {
+    transform: scale(0.6667) rotate(180deg);
+  }
+
+  /* A reader who cannot vote on a comment, because they did not sign in or because the comment
+     is their own, gets no buttons from the widget, only the number. Disqus showed its thumbs to
+     everybody, so the number keeps one thumb in front of it, which also says what the number
+     counts. It is a drawing here, not a button: 8px in, as the first thumb of Disqus, and 7px
+     before the number. */
+  .comment-votes_disabled {
+    justify-content: flex-start;
+    padding: 4px 0;
+  }
+
+  .comment-votes_disabled::before {
+    margin: -4px 3px -4px 4px;
+    color: rgb(var(--lighter-text-color));
+  }
 }
 
 /* Disqus: "Reply" in rgb(73, 78, 88), 14px, medium weight - quieter than the accent. */
