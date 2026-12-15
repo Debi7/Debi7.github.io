@@ -13,6 +13,10 @@
 # server starts, answers on http://localhost:7791, serves custom.css as it is in the repository,
 # and keeps its comments across `down` and `up` (REMARK42.md, sections 4 and 12).
 #
+# Added the same day: `npm run dev:all` runs the first two commands by itself, and starts Docker
+# Desktop first when it is not running (scripts/comments-docker.mjs). The container name and the
+# port below are repeated in that script; change them together.
+#
 # Everything below is fixed on purpose, so that the server starts with no file to prepare. None of
 # it is fit for a server on the internet: SECRET is a known string, sign-in is anonymous, and the
 # address is plain http. The server for the published site is remark42/compose.yml.

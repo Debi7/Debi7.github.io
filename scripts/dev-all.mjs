@@ -25,8 +25,22 @@
 // Windows, where it would open a console window per child; there the console delivers Ctrl+C to
 // the children itself. No child reads the keyboard (stdin "ignore"): a background process group
 // that did would be stopped by the terminal.
+//
+// Added 2026-12-15: the comment server too. This script now also starts Docker Desktop, when it
+// is not running, and the Remark42 container (scripts/comments-docker.mjs; REMARK42.md, section
+// 4), so that one command brings up everything a page can ask for. The comment server is not a
+// fifth child: a machine without Docker gets one line of warning and everything else as before.
+// The guarantee above holds for it in the form the project uses everywhere: on the way out this
+// script stops the container and Docker Desktop when it started them itself, and leaves them
+// running when they were running before it.
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+// Added 2026-12-15 with the comment server (the note above).
+import {
+  cancelComments,
+  startComments,
+  stopCommentsSync,
+} from "./comments-docker.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const astro = fileURLToPath(
@@ -71,6 +85,12 @@ const children = [
   { name: "astro dev", child: start([astro, "dev", ...astroArgs]) },
 ];
 
+// Added 2026-12-15: the comment server, beside the children and not among them (the header says
+// why). Not awaited: the site and the services do not wait for Docker, and startComments() never
+// rejects.
+const say = (line) => console.log(`dev:all: ${line}`);
+void startComments(say);
+
 const running = (child) => child.exitCode === null && child.signalCode === null;
 
 // Ends a child and its whole tree without asking. Synchronous, so the exit handler can use it.
@@ -113,6 +133,9 @@ function stopAll(reason, byCtrlC) {
     return;
   }
   stopping = true;
+  // Added 2026-12-15: a comment server still on its way up goes no further. What is already up
+  // is stopped in the "exit" handler below, after the children, because that takes seconds.
+  cancelComments();
   console.log(`\ndev:all: ${reason}, stopping everything.`);
   for (const { child } of children) ask(child, byCtrlC);
   setTimeout(() => {
@@ -161,4 +184,7 @@ process.on("SIGTERM", () => stopAll("asked to stop", false));
 process.on("SIGHUP", () => stopAll("the terminal closed", false));
 process.on("exit", () => {
   for (const { child } of children) kill(child);
+  // Added 2026-12-15: last of all, the comment server this run started, and Docker Desktop if
+  // this run started it. Synchronous, as everything in an "exit" handler has to be.
+  stopCommentsSync(say);
 });

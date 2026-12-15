@@ -64,6 +64,8 @@ On the side of the site:
 - `src/pages/posts/[slug].astro` and `src/pages/video/[slug].astro` put the block on the page, as they did with the
   Disqus one.
 - `src/layouts/Base.astro` no longer loads Disqus's comment-count script on every page. Nothing used it.
+- `scripts/comments-docker.mjs` starts and stops the comment server of this machine for `npm run dev:all`
+  (section 4, "One command").
 
 On the side of the server, in the folder `remark42/`:
 
@@ -112,6 +114,37 @@ What is needed: Docker Desktop for Windows. It is the Windows program that runs 
 used below, `docker` and `docker compose`. It has to be in its usual mode, Linux containers, because Remark42 is a
 Linux program. Every command below is typed in PowerShell, for instance in the terminal of VS Code, in the folder of
 the repository (`C:\Projects\klub_biolocation_astro`).
+
+### One command
+
+Added later on 2026-12-15, when one command was asked for in place of three:
+
+```
+npm run dev:all
+```
+
+It starts everything local work needs: the site, the three local services it already started, and since that day
+the comment server as well. For the comment server it does what the steps below do by hand. When Docker Desktop is
+not running, it starts it. Then it starts the Remark42 container. The site does not wait for either: it is ready
+first, and the comments follow a few seconds later. Then open `http://localhost:4321/`, as in step 3 below.
+
+Ctrl+C stops everything. The script stops only what it started itself:
+
+- a comment server that it started is stopped, and the comments are kept;
+- Docker Desktop is stopped when the script started it, and is left running when it was running already;
+- a comment server that was already running, started by hand or by another `dev:all`, is left running.
+
+On a machine without Docker the script prints one line of warning and starts everything else as before; the pages
+then say that the comments are unavailable.
+
+Measured on this machine, from a Docker Desktop that was off: the site answered 13 to 18 seconds after the command
+and the comment server 16 to 20 seconds after it. After Ctrl+C everything was gone in 16 seconds, Docker Desktop
+included; most of that time is Docker Desktop closing. The code is `scripts/comments-docker.mjs`, called from
+`scripts/dev-all.mjs`.
+
+### The same by hand
+
+These steps are for `npm run dev`, which starts the site alone, and for looking at the comment server by itself.
 
 1. Start Docker Desktop, if it is not running yet. Open it from the Start menu, or type:
 
@@ -479,13 +512,20 @@ in `./var`.
   and in the dark theme. The first of these browser runs showed "Комментарии сейчас недоступны" instead: Docker
   Desktop had just updated itself and restarted, which stopped the container (section 4). `remark42/compose.yml` was
   rehearsed the same way in a scratch folder (section 6.3).
+- `npm run dev:all` with the comment server in it, the same day, on a spare port. From a Docker Desktop that was
+  off: Docker Desktop, the container, the three services and the site came up, and the page of the test post had
+  its four comments. A real Ctrl+C in that console stopped all of it in 16 seconds and left no port taken, no
+  container and no Docker Desktop. Killing one of the services by hand did the same. With Docker Desktop already
+  running only the container was started and stopped. A container started by hand beforehand was left running.
+  Without the `docker` program on the path the script printed its one line of warning.
 
 The documentation used: Remark42 1.19.0, pages "Installation", "Command-Line Interface parameters", "Frontend
 Configuration", "Custom styles", "Authorization", "Configure Instance on a different domain", "Configure with Nginx",
 "Automatic and Manual Backup", "Migration from Disqus/WordPress/Commento to Remark42", "API", "Deploy with
 Kubernetes", "Backend Development Guidelines", the list of the image's tags, and the notes of release 1.19.0; Docker,
-the Compose file reference and the page "Volumes"; Astro 4.16, "Scripts and Event Handling" and "Using environment
-variables". All of them through the local documentation servers `remark42-docs`, `docker-docs` and `astro-docs`.
+the Compose file reference and the pages "Volumes" and "docker compose down"; Node.js 20, "Process" and "Child
+process"; Astro 4.16, "Scripts and Event Handling" and "Using environment variables". All of them through the local
+documentation servers `remark42-docs`, `docker-docs`, `nodejs-docs` and `astro-docs`.
 
 No documentation server covers Docker Desktop itself: `docker-docs` holds Docker Engine, Docker Build and Docker
 Compose. What this file says about Docker Desktop was measured on this machine, or read from the program's own help,
