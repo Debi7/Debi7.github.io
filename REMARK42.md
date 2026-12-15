@@ -241,6 +241,18 @@ What matches, with the Disqus reading it was taken from:
 - The line "Прокомментируйте первым." on a page without comments.
 - The footer: a 2px line and the name of the engine at the right, in small bold type.
 
+One thing in `custom.css` is not a Disqus reading but the owner's word, given later on 2026-12-15 after a test
+comment was deleted and stayed on the page: a comment its author deletes leaves the page at once. A reader may
+delete their own comment for five minutes after writing it. The server deletes it, and a page loaded afterwards no
+longer has it. The widget, though, keeps the comment in place until that reload, with the words "Комментарий удален"
+for a text and with "Редактировать" and "Удалить" still under it, which looks as if nothing was deleted.
+`custom.css` hides such a comment, and when it was the last one on the page it prints the line of a page without
+comments. A deleted comment that has replies under it is not hidden, so that the replies keep the comment they
+answer. The widget does not mark a deleted comment by a name of its own, so the rule goes by two signs in the
+widget's markup that the documentation does not promise; the comment above the rule names them, and they have to be
+looked at again when the version of Remark42 is raised. The rule needs a browser that knows the selector `:has()`:
+Chrome and Edge from 105, Safari from 15.4, Firefox from 121. An older browser shows what the widget shows by itself.
+
 What does not match, and cannot be made to by a stylesheet. A stylesheet changes how the parts of a page look. It
 cannot add a part that the widget does not have.
 
@@ -585,6 +597,18 @@ could not be a picture inside the stylesheet; it is cut out with `clip-path`, an
 The pages about votes ("Command-Line Interface parameters", "Frontend Configuration" and "API" again, and the
 request number 1781) were read later that day on the project's own site, remark42.com, and on GitHub, without the
 documentation server.
+
+Deleting a comment, the same day, measured in headless Edge on the dev server, as a reader who signed in with a
+name and wrote one comment. Without the rule: "Удалить" asks "Вы действительно хотите удалить этот комментарий?",
+the widget sends one request and the server answers 200 and marks the comment deleted; the comment stays on the page
+with its buttons; a second "Удалить" asks and sends the same again; the page opened again does not have the
+comment. With the rule: the comment is gone right after the request, the four other comments of the test page stay,
+and the list is exactly as tall as after a reload (532px there). On a page whose only comment it was, the line
+"Прокомментируйте первым." appears, again as after a reload. The rule was also tried on markup changed by hand in
+the frame: a comment with the class `comment_useless` alone stays, and so does a deleted comment with replies. Which
+comments get that class, and where the widget puts its own words in place of a text, was read in the widget's own
+script, `/web/remark.mjs`, as the dev server serves it; the documentation server `remark42-docs` was not running.
+The browser versions for `:has()` are from MDN's browser-compat-data. Looked at in Edge only.
 
 No documentation server covers Docker Desktop itself: `docker-docs` holds Docker Engine, Docker Build and Docker
 Compose. What this file says about Docker Desktop was measured on this machine, or read from the program's own help,

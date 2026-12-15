@@ -603,6 +603,56 @@ body {
   margin-inline-start: 0;
 }
 
+/* ---------- a deleted comment ---------- */
+
+/* Added 2026-12-15, after the owner deleted a comment and it stayed on the page. Measured on the
+   dev server in Edge: "Delete" under a reader's own comment asks for confirmation, and the server
+   deletes the comment (the page loaded again no longer has it). The widget, though, keeps the
+   comment where it was until that reload, with the words "This comment was deleted" for a text
+   and with "Edit" and "Delete" still under it; a second "Delete" asks again and changes nothing.
+   The owner's word: a deleted comment has to go at once. The first rule below hides it, so the
+   page looks at once the way it will after a reload. How Disqus showed a deleted comment was not
+   measured; this rule is not a Disqus reading.
+
+   Nothing in the markup says "deleted" in so many words, so the rule goes by two signs, read in
+   the widget's script (/web/remark.mjs of 1.19) and seen in the frame:
+   - the comment has the class comment_useless. A comment of a blocked reader and a comment voted
+     below LOW_SCORE have it too, so the class alone is not enough;
+   - the widget has put its own words in place of the text and marked them data-nosnippet. It
+     does the same for a comment that waits for approval when another reader looks at it; this
+     server does not hold comments for approval.
+   "Custom styles" in the documentation lists neither sign as fixed. When the version is raised,
+   delete a test comment and look. If the signs have changed, the rules stop matching and the
+   widget's own behaviour is back, nothing worse.
+
+   A deleted comment with replies under it is left alone, or the replies would answer nothing.
+   That case was not produced on the dev server; the condition was tried on its markup.
+
+   :has() is known to Chrome and Edge from 105, to Safari from 15.4 and to Firefox from 121 (MDN,
+   browser-compat-data, css/selectors/has). An older browser drops both rules. */
+.thread:has(> .comment_useless .comment-text[data-nosnippet]):not(
+    :has(.thread)
+  ) {
+  display: none;
+}
+
+/* When that was the last comment of the page, the list is empty for the reader but not for the
+   stylesheet, so the line of a page without comments (":empty", above) would not appear. This is
+   the same line for a list in which a reader can see nothing: it has comments, none of them has a
+   reply, every one is "useless", every text is the widget's own words, none is folded to one line
+   and there are no more to load. */
+.root-threads:has(.comment):not(:has(.thread .thread)):not(
+    :has(.comment:not(.comment_useless))
+  ):not(:has(.comment-text:not([data-nosnippet]))):not(
+    :has(.comment_collapsed)
+  ):not(:has(.root-more-comments))::after {
+  content: "Прокомментируйте первым.";
+  display: block;
+  line-height: 107px;
+  text-align: center;
+  color: rgb(var(--secondary-text-color));
+}
+
 /* ---------- narrow screens ---------- */
 
 /* A 62px step per level leaves a phone no room for the text of a third reply. */
