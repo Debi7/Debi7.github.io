@@ -43,7 +43,7 @@ import PostNav from "../components/PostNav.astro";
 import Terms from "../components/Terms.astro";
 import { site } from "../config";
 import { t } from "../i18n/strings";
-import { formatDateTime, formatIsoDate } from "../lib/date";
+import { formatDateTime, formatIsoDate, formatFullDate } from "../lib/date";
 import type { NavLink } from "../lib/lists";
 import { encodeSlug, urlize } from "../lib/urlize";
 import type { MarkdownHeading } from "astro";
@@ -92,8 +92,8 @@ const {
 } = Astro.props;
 
 const dateMachine = formatDateTime(date);
-const dateHuman = formatIsoDate(date);
-const updatedHuman = formatIsoDate(updated ?? date);
+const dateHuman = formatFullDate(date);
+const updatedHuman = formatFullDate(updated ?? date);
 
 // Changed 2026-09-19, asked for by the owner: the Share button got an empty text for every
 // post without a description. The fallback chain used `??`, which only skips null and
