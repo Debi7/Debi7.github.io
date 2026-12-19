@@ -17,18 +17,18 @@ export function formatIsoDate(date: Date): string {
 // Changed 2026-10-13 at the owner's word: the interface has one language, Russian. The abbreviations are Russian now,
 // in the genitive a Russian date reads in ("05 мая"), and still hard-coded for the reason above.
 const MONTHS = [
-  "янв",
-  "фев",
-  "мар",
-  "апр",
+  "января",
+  "февраля",
+  "марта",
+  "апреля",
   "мая",
-  "июн",
-  "июл",
-  "авг",
-  "сен",
-  "окт",
-  "ноя",
-  "дек",
+  "июня",
+  "июля",
+  "августа",
+  "сентября",
+  "октября",
+  "ноября",
+  "декабря",
 ];
 
 export function formatMonthDay(date: Date): string {
