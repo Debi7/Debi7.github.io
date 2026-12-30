@@ -180,11 +180,12 @@ main.overflow-x-auto {
 }
 
 .void-carousel__dot {
+  position: relative;
   width: 0.6rem;
   height: 0.6rem;
-  padding: 0;
-  border: 0;
-  border-radius: 9999px;
+  padding: 7px;
+  border: none;
+  border-radius: 50%;
   background: rgba(255, 255, 255, 0.55);
   cursor: pointer;
   pointer-events: auto;
@@ -268,5 +269,17 @@ main.overflow-x-auto {
   .void-carousel__toggle svg {
     width: 0.75rem;
     height: 0.75rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .void-carousel__dot::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 24px;
+    height: 24px;
+    inset: -8px; /* или transform: translate(-50%, -50%); */
   }
 }
